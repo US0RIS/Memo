@@ -1,4 +1,4 @@
-# Shorts Player 1.2.0
+# Source Shorts Player 1.2.0
 
 Plays short online videos on MemoMind One glasses: the phone streams the video and plays the sound, the glasses show the picture. A ring or the glasses button changes videos.
 
