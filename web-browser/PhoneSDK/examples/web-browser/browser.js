@@ -2,7 +2,7 @@
 import { ACT, KIND, MODE, SET, closeEntry, closePanel, entryMessage, panelMessage, settingsMessage, suggestMessage } from './protocol.js';
 import { PageError, SEARCH, hostOf, resolveInput } from './net.js';
 import { describe, fieldLabel, find, findArticle, interactiveView, parsePage, readerView, searchView, submission, suggestMode } from './page.js';
-import { VisualPage, imagePixels, loadImage } from './visual.js';
+import { VisualPage, calmed, imagePixels, loadImage } from './visual.js';
 import { encodeStrip } from './strip.js';
 import { spoken } from './voice.js';
 const PANEL = { menu: 1, tabs: 2, bookmarks: 3, history: 4, options: 5, size: 6, leave: 7, modes: 8, link: 9 }, ENTRY = { address: 1, find: 2, field: 3 };
@@ -53,6 +53,7 @@ export class Browser {
   #showProblem(t) {
     const e = this.entryNow, p = this.problem, row = (text, target) => ({ text, target }), rows = [row('Try again', { type: 'do', run: () => this.reload() })];
     if (t.at > 0) rows.push(row('Go back', { type: 'do', run: () => this.back() })); rows.push(row('Open on the phone', { type: 'do', run: () => this.on.handoff?.(e.url) }), row('Address or search', { type: 'do', run: () => this.askAddress() }));
+    if (p.code === 'refused') rows.unshift(...rows.splice(rows.findIndex(r => r.text === 'Open on the phone'), 1)); // trying again seldom helps
     this.#list(t, { title: p.message, note: p.detail || hostOf(e.url), rows });
   }
   #list(t, { title, note, rows, headings = {} }) {
@@ -77,7 +78,7 @@ export class Browser {
   async #build(t, mode, signal) {
     const start = performance.now(), page = t.page; this.#drop(t); t.mode = mode;
     if (mode === 'visual') {
-      this.link.status('Drawing the page', true); const v = this.makeVisual(page, { width: this.settings.zoom, images: this.settings.images, imageService: this.settings.imageService && !t.isPrivate && this.settings.reader === true });
+      this.link.status('Drawing the page', true); const v = this.makeVisual(page, { width: this.settings.zoom, images: this.settings.images, calm: this.settings.calm, imageService: this.settings.imageService && !t.isPrivate && this.settings.reader === true });
       try { await v.layout({ signal }); if (!v.height) throw new Error('empty'); t.visual = v; v.onChange = (first, count) => { if (this.tab === t && t.visual === v && this.link.page?.visual === v) this.link.refresh(first, count); }; t.view = { links: v.links }; } catch (e) { v.close(); if (signal?.aborted) throw e; t.mode = 'reader'; t.view = readerView(page); }
     } else if (mode === 'interactive') t.view = searchView(page) ?? interactiveView(page);
     else { const root = findArticle(page.doc); t.view = readerView(page, { root: root ?? page.doc.body, images: this.settings.images }); if (t.view.blocks.length < 3) t.view = interactiveView(page), t.mode = 'interactive'; }
@@ -91,7 +92,7 @@ export class Browser {
   }
   async #picture(block) {
     try {
-      const image = await loadImage(block.image, { resize: 400, service: this.settings.imageService && !this.tab.isPrivate && this.settings.reader === true }), p = imagePixels(image, 340, 190); if (p.width < 60 || p.height < 40) return null;
+      const image = await loadImage(block.image, { resize: 400, service: this.settings.imageService && !this.tab.isPrivate && this.settings.reader === true }), p = imagePixels(this.settings.calm ? calmed(image, 340) : image, 340, 190); if (p.width < 60 || p.height < 40) return null;
       block.width = p.width; block.height = p.height; this.link.refresh(this.tab.view.blocks.indexOf(block)); return { width: p.width, height: p.height, data: encodeStrip(p.pixels, p.width, p.height) };
     } catch { return null; } // the description stays
   }

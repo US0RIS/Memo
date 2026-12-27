@@ -6,9 +6,13 @@ const SPLIT = 420, SKIP = 'script,style,noscript,template,iframe,object,embed,sv
 const CLUTTER = /(^|[\s_-])(nav|navbar|menu|footer|sidebar|breadcrumbs?|share|social|promo|advert\w*|ads?|sponsor\w*|cookie\w*|consent|banner|newsletter|related|recommend\w*|comments?|popup|modal|toolbar|navbox|mw-editsection|reflist|references|toc|infobox|hatnote|noprint|metadata)([\s_-]|$)/i;
 const BLOCKS = new Set('address article aside blockquote body center dd details dialog div dl dt fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre section summary table tbody td tfoot th thead tr ul'.split(' '));
 
+// The same address with or without www, for the common case of a site that moves you there.
+export function otherName(url) { try { const u = new URL(url); if (!/^https?:$/.test(u.protocol) || /^[\d.]+$|^\[/.test(u.hostname) || !u.hostname.includes('.')) return null; u.hostname = u.hostname.startsWith('www.') ? u.hostname.slice(4) : `www.${u.hostname}`; return u.href; } catch { return null; } }
+// The reader service does not say where a short address led. The page itself often does.
+export function settledBase(url, stated) { const other = otherName(url); try { return other && stated && new URL(stated).host === new URL(other).host ? other : url; } catch { return url; } }
 export function parsePage(html, url) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
-  let base = url; const declared = doc.querySelector('base[href]')?.getAttribute('href'); if (declared) try { base = new URL(declared, url).href; } catch { /* keep */ }
+  let base = settledBase(url, doc.querySelector('link[rel="canonical"]')?.getAttribute('href') || doc.querySelector('meta[property="og:url"]')?.getAttribute('content')); const declared = doc.querySelector('base[href]')?.getAttribute('href'); if (declared) try { base = new URL(declared, url).href; } catch { /* keep */ }
   for (const e of doc.querySelectorAll('script,noscript,template,iframe,object,embed,base,meta[http-equiv]')) e.remove();
   for (const e of doc.querySelectorAll('*')) for (const a of [...e.attributes]) if (/^on|^srcdoc$|^ping$/i.test(a.name)) e.removeAttribute(a.name);
   const title = clean(doc.body?.dataset?.title || doc.querySelector('meta[property="og:title"]')?.content || doc.title) || hostOf(url);
@@ -17,7 +21,8 @@ export function parsePage(html, url) {
 // The glasses font has no phonetic letters and would leave gaps: use the nearest
 // ordinary ones. Every replacement is one character, or none for accents.
 const SOUNDS = { 'ː': ':', 'ˑ': ':', 'ˈ': "'", 'ˌ': ',', 'ɐ': 'a', 'ɑ': 'a', 'ɒ': 'o', 'ɓ': 'b', 'ɔ': 'o', 'ɕ': 's', 'ɖ': 'd', 'ɗ': 'd', 'ɘ': 'e', 'ə': 'e', 'ɚ': 'e', 'ɛ': 'e', 'ɜ': 'e', 'ɝ': 'e', 'ɟ': 'j', 'ɠ': 'g', 'ɡ': 'g', 'ɢ': 'g', 'ɣ': 'g', 'ɤ': 'o', 'ɥ': 'y', 'ɦ': 'h', 'ɨ': 'i', 'ɪ': 'i', 'ɫ': 'l', 'ɬ': 'l', 'ɭ': 'l', 'ɯ': 'u', 'ɰ': 'w', 'ɱ': 'm', 'ɲ': 'n', 'ɳ': 'n', 'ɴ': 'n', 'ɵ': 'o', 'ɸ': 'f', 'ɹ': 'r', 'ɻ': 'r', 'ɽ': 'r', 'ɾ': 'r', 'ʀ': 'r', 'ʁ': 'r', 'ʂ': 's', 'ʃ': 's', 'ʈ': 't', 'ʉ': 'u', 'ʊ': 'u', 'ʋ': 'v', 'ʌ': 'u', 'ʍ': 'w', 'ʎ': 'l', 'ʏ': 'y', 'ʐ': 'z', 'ʑ': 'z', 'ʒ': 'z', 'ʔ': "'", 'ʕ': "'", 'ʲ': 'j', 'ʰ': 'h', 'ʷ': 'w', 'ŋ': 'n' };
-export const drawable = t => t.replace(/[\u0250-\u02ff\u014b\u0361\u035c\u0329\u032f\u0325\u1d00-\u1dbf]/g, c => SOUNDS[c] ?? '');
+const EMOJI = /[\p{Emoji_Presentation}\p{Emoji_Modifier}\u200d\ufe0f\u20e3]/gu; // not in the font either
+export const drawable = t => t.replace(EMOJI, '').replace(/[\u0250-\u02ff\u014b\u0361\u035c\u0329\u032f\u0325\u1d00-\u1dbf]/g, c => SOUNDS[c] ?? '');
 export const clean = t => drawable(String(t ?? '')).replace(/[\u0000-\u001f\u007f\u00ad\u200b-\u200f\u2028\u2029\ufeff]+/g, ' ').replace(/\s+/g, ' ').trim();
 export function absolute(href, base) { try { const u = new URL(href, base); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; } }
 const hiddenBy = e => /display\s*:\s*none|visibility\s*:\s*hidden/i.test(e.getAttribute('style') ?? '');

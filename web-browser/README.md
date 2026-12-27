@@ -1,16 +1,16 @@
-# Web Browser 1.0.0
+# Web Browser 1.0.3
 
 A web browser for MemoMind One glasses: the phone loads and simplifies pages, the glasses show them. A ring or the glasses button scrolls, follows links and types.
 
-Tested on a Mac only (Plugin Studio with Wikipedia pages, Chrome and simulations), not yet on real glasses, an iPhone or a ring.
+Tested on a Mac only (Plugin Studio, Chrome, Apple's web engine and simulations), not yet on real glasses, an iPhone or a ring.
 
 Most sites cannot be loaded directly by a phone app. For those the browser can use the reader service Jina (`r.jina.ai`), which sees the addresses you visit and is off until you agree to it. An optional helper program on your own computer is the alternative.
 
 ## Install
 
-Ready-made packages are in [packages](packages/). Always use both from the same version.
+Ready-made packages are in [packages](packages/). These two belong together: the glasses app has not changed since 1.0.0.
 
-- `web-browser-1.0.0.mmpkg`: phone app
+- `web-browser-1.0.3.mmpkg`: phone app
 - `web_browser-1.0.0.gmp`: glasses app
 
 ## Source
@@ -23,7 +23,7 @@ cp -R GlassSDK PhoneSDK plugin-open-platform/
 cd plugin-open-platform
 python3 GlassSDK/build.py build --example web_browser
 cd PhoneSDK && npm ci
-node tools/build-mmpkg.mjs examples/web-browser dist/web-browser-1.0.0.mmpkg
+node tools/build-mmpkg.mjs examples/web-browser dist/web-browser-1.0.3.mmpkg
 node --test tools/test/web-browser.test.mjs
 ```
 

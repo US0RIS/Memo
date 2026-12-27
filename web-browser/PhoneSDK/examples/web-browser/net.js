@@ -3,6 +3,7 @@
 // 2. the user's own helper, a real browser on their computer (optional)
 // 3. a public reader service, if the user agreed to it
 // Nothing here gets around a refusal: a blocked page is reported as blocked.
+import { escape, news, youtubeHome, youtubePage } from './sites.js';
 const READER = 'https://r.jina.ai/';
 export class PageError extends Error { constructor(code, message, detail = '') { super(message); this.code = code; this.detail = detail; } }
 
@@ -21,7 +22,6 @@ export function resolveInput(text, engine = 'bing') {
 export const hostOf = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
 export const isPrivateHost = host => /^(localhost|.*\.local|.*\.internal|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[)/i.test(host) || !host.includes('.');
 
-const escape = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // Sites whose own public API may be read directly. Each returns null if the address is not theirs.
 const DIRECT = [
   async (u, get) => {
@@ -42,8 +42,16 @@ const DIRECT = [
     const at = `https://github.com/${m[1]}/${m[2]}`;
     return `<title>${escape(repo.full_name)}</title><body data-article data-title="${escape(repo.full_name)}"><p>${escape(repo.description ?? '')}</p><p>${repo.stargazers_count} stars, ${repo.forks_count} forks, ${escape(repo.language ?? 'no main language')}</p><p><a href="${at}/issues">Issues</a> <a href="${at}/releases">Releases</a> <a href="${at}/commits">Commits</a></p>${readme}</body>`;
   },
+  news,
+  async u => youtubeHome(u),
 ];
-const REFUSED = /you've been blocked|access denied|attention required|verify you are (a )?human|complete the following challenge|enable javascript and cookies to continue|unusual traffic|are you a robot|checking your browser|just a moment\.\.\.|performing security verification/i;
+const REFUSED = /you've been blocked|access denied|attention required|verify you are (a )?human|complete the following challenge|enable javascript and cookies to continue|unusual traffic|are you a robot|checking your browser|just a moment\.\.\.|performing security verification|please enable (js|javascript) and disable any ad ?blocker/i;
+// A short page that only asks to prove something is a refusal, not the page.
+export function isRefusal(html) {
+  const text = String(html ?? '').replace(/<(script|style|noscript)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  // Some checks show no words at all, only their own script.
+  return text.length < 2500 && REFUSED.test(text) || text.trim().length < 60 && /awsWafCookieDomainList|captcha-delivery\.com|\/cdn-cgi\/challenge-platform\//.test(html);
+}
 
 export class Network {
   constructor({ fetchImpl = (...a) => fetch(...a), settings = () => ({}), now = () => Date.now(), helper = null } = {}) { Object.assign(this, { fetchImpl, settings, now, helper, cache: new Map(), noDirect: new Set(), used: [] }); }
@@ -61,15 +69,20 @@ export class Network {
     const local = isPrivateHost(u.hostname), set = this.settings(), key = u.href.split('#')[0], kept = this.cache.get(key);
     if (kept && !reload && this.now() - kept.at < 10 * 60e3) return { ...kept.page, cached: true };
     const keep = page => { if (!isPrivate) { this.cache.set(key, { at: this.now(), page }); while (this.cache.size > 12) this.cache.delete(this.cache.keys().next().value); } return page; };
-    if (set.helperOn && this.helper) return { ...await this.helper.load(u.href, { signal, isPrivate }), via: 'helper' };
+    let turnedAway = null;
+    if (set.helperOn && this.helper) {
+      const page = await this.helper.load(u.href, { signal, isPrivate }); if (!isRefusal(page.html)) return { ...page, via: 'helper' };
+      turnedAway = new PageError('refused', `${hostOf(u.href)} blocked your computer's browser`, 'You can open it on the phone.');
+    }
     for (const site of DIRECT) {
       try { const html = await site(u, (x, headers) => this.#get(x, { headers, signal })); if (html) return keep({ url: u.href, html, via: 'direct' }); }
       catch (e) { if (signal?.aborted) throw e; if (e.status === 404) throw new PageError('missing', 'This page does not exist'); }
     }
+    if (turnedAway) throw turnedAway; // never tried again by another route
     if (u.protocol === 'https:' && !this.noDirect.has(u.host)) {
-      try { const r = await this.#get(u.href, { signal, ms: 6000 }); if (/html|text\/plain/.test(r.headers.get('content-type') ?? '')) return keep({ url: r.url || u.href, html: await r.text(), via: 'direct' }); }
+      try { const r = await this.#get(u.href, { signal, ms: 6000 }); if (/html|text\/plain/.test(r.headers.get('content-type') ?? '')) { const html = await r.text(); if (isRefusal(html)) throw new PageError('refused', `${hostOf(u.href)} blocked this browser`, 'You can open it on the phone.'); return keep({ url: r.url || u.href, html, via: 'direct' }); } }
       catch (e) {
-        if (signal?.aborted) throw e;
+        if (signal?.aborted || e instanceof PageError) throw e;
         // The site itself answered: that answer stands, and the address goes nowhere else.
         if (e.status === 404 || e.status === 410) throw new PageError('missing', 'This page does not exist');
         if (e.status) throw new PageError('failed', `${hostOf(u.href)} could not be loaded`, `The site answered with code ${e.status}.`);
@@ -93,8 +106,7 @@ export class Network {
       if (e.status) throw new PageError('failed', `${hostOf(u.href)} could not be loaded`, `The reader service answered with code ${e.status}.`);
       throw new PageError('network', e.name === 'TimeoutError' ? 'The page took too long' : 'No connection', 'Check that the phone is online.');
     }
-    const text = html.replace(/<(script|style|noscript)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-    if (text.length < 2500 && REFUSED.test(text)) throw new PageError('refused', `${hostOf(u.href)} blocked the reader service`, 'You can open it on the phone, or through your own computer.');
-    return { url: u.href, html, via: 'reader' };
+    if (isRefusal(html)) throw new PageError('refused', `${hostOf(u.href)} blocked the reader service`, 'You can open it on the phone, or through your own computer.');
+    return { url: u.href, html: youtubePage(u.href, html) ?? html, via: 'reader' };
   }
 }

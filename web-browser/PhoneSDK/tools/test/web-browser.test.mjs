@@ -5,7 +5,9 @@ import * as P from '../../examples/web-browser/protocol.js';
 import { encodeStrip } from '../../examples/web-browser/strip.js';
 import { GlassesLink } from '../../examples/web-browser/link.js';
 import { Network, resolveInput, isPrivateHost } from '../../examples/web-browser/net.js';
-import { clean } from '../../examples/web-browser/page.js';
+import { clean, otherName, settledBase } from '../../examples/web-browser/page.js';
+import { dataAfter, youtubePage } from '../../examples/web-browser/sites.js';
+import { calmGray } from '../../examples/web-browser/visual.js';
 import { Store, migrate, DEFAULTS } from '../../examples/web-browser/store.js';
 import { spoken, Voice } from '../../examples/web-browser/voice.js';
 const { ACT, KIND, MODE, SET, UP } = P; after(() => Glasses.killAll());
@@ -122,5 +124,49 @@ test('dictation turns speech into addresses or searches, and needs a service', a
 
 test('letters the glasses font lacks become ordinary ones, other languages stay', () => {
   assert.equal(clean('Latin: [saːˈtʊrnʊs]'), "Latin: [sa:'turnus]"); assert.equal(clean('t͡ʃ  ŋ ə'), 'ts n e');
-  for (const t of ['Café Zürich', 'Ελλάδα', 'Привет', '日本語', 'Łódź']) assert.equal(clean(t), t);
+  assert.equal(clean('Laugh 😂 cats ❤️👍🏽!'), 'Laugh cats ❤!');
+  for (const t of ['Café Zürich', 'Ελλάδα', 'Привет', '日本語', 'Łódź', '© 2026 ™ 1 # *']) assert.equal(clean(t), t);
+});
+
+test('a robot check is reported by every route and never retried by another', async () => {
+  const wall = '<html><head><title>nytimes.com</title></head><body><p id="cmsg">Please enable JS and disable any ad blocker</p><script>var dd={}</script></body></html>', asked = [];
+  const net = (over = {}, helper = null) => new Network({ helper, settings: () => ({ reader: true, ...over }), fetchImpl: async u => { asked.push(String(u)); if (!/jina|open\.org/.test(u)) throw new TypeError('cors'); return answer(wall); } });
+  const at = 'https://www.nytimes.com/2026/12/27/world/story.html';
+  await assert.rejects(net().load(at), { code: 'refused' }); asked.length = 0;
+  await assert.rejects(net({ helperOn: true }, { load: async url => ({ url, html: wall }) }).load(at), { code: 'refused' }); assert.deepEqual(asked, []);
+  await assert.rejects(net().load('https://open.org/'), { code: 'refused' }); assert.ok(!asked.some(u => u.includes('jina')));
+  await assert.rejects(new Network({ settings: () => ({}), fetchImpl: async () => answer('<html><head><script>window.awsWafCookieDomainList = [];</script></head><body><div id="challenge-container"></div></body></html>') }).load('https://a.org/'), { code: 'refused' });
+  const article = `<p>${'How a site asks you to please enable JS and disable any ad blocker. '.repeat(60)}</p>`; assert.equal((await new Network({ settings: () => ({}), fetchImpl: async () => answer(article) }).load('https://a.org/')).via, 'direct');
+});
+test('New York Times headlines come from its own feeds, without the reader service', async () => {
+  const asked = [], feed = '<rss><channel><title>NYT</title><item><title>Q&amp;A: One</title><link>https://www.nytimes.com/2026/12/27/a.html</link><description>About one</description></item><item><title><![CDATA[Two <b>]]></title><link>https://www.nytimes.com/2026/12/27/b.html</link></item><item><title>Bad</title><link>javascript:alert(1)</link></item></channel></rss>';
+  const net = new Network({ settings: () => ({ reader: null }), fetchImpl: async u => { asked.push(String(u)); if (!String(u).startsWith('https://rss.nytimes.com/')) throw new TypeError('cors'); return answer(feed); } });
+  const { html, via } = await net.load('https://nyt.com/'); assert.equal(via, 'direct'); assert.match(html, /Q&amp;A: One/); assert.match(html, /Two &lt;b&gt;/); assert.ok(!/javascript:|Bad/.test(html)); assert.match(html, /section\/world/);
+  await net.load('https://www.nytimes.com/section/politics'); assert.deepEqual(asked.map(u => u.split('/').at(-1)), ['HomePage.xml', 'Politics.xml']);
+  await assert.rejects(net.load('https://www.nytimes.com/section/constructor'), { code: 'reader-off' }); await assert.rejects(net.load('https://www.nytimes.com/2026/12/27/a.html'), { code: 'reader-off' });
+});
+test('a short address that led to www is resolved there, and to no other site', () => {
+  assert.equal(settledBase('https://apple.com/mac/', 'https://www.apple.com/'), 'https://www.apple.com/mac/'); assert.equal(settledBase('https://www.a.org/x', 'https://a.org/y'), 'https://a.org/x');
+  for (const stated of [null, '', 'nonsense', 'https://evil.com/', 'https://shop.apple.com/', 'https://www.apple.com.evil.com/']) assert.equal(settledBase('https://apple.com/', stated), 'https://apple.com/');
+  for (const u of ['http://10.0.0.1/', 'https://localhost/', 'data:text/css,', 'http://[::1]/']) assert.equal(otherName(u), null);
+});
+test('ESPN headlines come from its own feeds; a refused article is not fetched another way', async () => {
+  const asked = [], feed = '<rss><channel><item><title><![CDATA[A & B win]]></title><description><![CDATA[Late <goal>]]></description><link><![CDATA[https://www.espn.com/nfl/story/_/id/1/a?x=1&y=2]]></link></item></channel></rss>';
+  const net = new Network({ settings: () => ({ reader: true }), fetchImpl: async u => { asked.push(String(u)); if (/espn\.com\/espn\/rss/.test(u) && !/jina/.test(u)) return answer(feed); if (!/jina/.test(u)) throw new TypeError('cors'); return answer('<h1>Access Denied</h1>'); } });
+  const page = await net.load('https://espn.com/nfl'); assert.equal(page.via, 'direct'); assert.match(page.html, /ESPN: NFL/); assert.match(page.html, /A &amp; B win/); assert.match(page.html, /x=1&amp;y=2/); assert.deepEqual(asked, ['https://www.espn.com/espn/rss/nfl/news']);
+  asked.length = 0; await assert.rejects(net.load('https://www.espn.com/nfl/story/_/id/1/a'), { code: 'refused' }); assert.equal(asked.filter(u => u.includes('jina')).length, 1);
+});
+test('YouTube lists are read from the page data, safely', async () => {
+  const id = 'abcdefghijk', data = { a: [{ videoRenderer: { videoId: id, title: { runs: [{ text: 'Cats "}" <script>' }] }, viewCountText: { simpleText: '5 views' } } }, { videoRenderer: { videoId: '"><img x', title: { simpleText: 'Bad' } } }, { lockupViewModel: { contentId: 'ABCDEFGHIJK', contentType: 'LOCKUP_CONTENT_TYPE_VIDEO', metadata: { lockupMetadataViewModel: { title: { content: 'Two' } } } } }, { channelRenderer: { title: { simpleText: 'C' }, x: { canonicalBaseUrl: 'javascript:alert(1)' } } }] };
+  const at = 'https://www.youtube.com/results?search_query=%3Cb%3E', html = youtubePage(at, `<script>var ytInitialData = ${JSON.stringify(data)};</script>`);
+  assert.match(html, /watch\?v=abcdefghijk">Cats &quot;}&quot; &lt;script&gt;/); assert.match(html, /5 views/); assert.match(html, /watch\?v=ABCDEFGHIJK">Two/); assert.ok(!/<script|javascript:|Bad|<b>/.test(html));
+  assert.equal(youtubePage('https://a.org/', 'var ytInitialData = {}'), null); assert.equal(youtubePage(at, 'nothing'), null); assert.equal(youtubePage(at, 'var ytInitialData = {"a": [1'), null); assert.equal(dataAfter('x = {"a":"\\"}"};', 'x =').a, '"}');
+  const asked = [], home = await new Network({ settings: () => ({ reader: null }), fetchImpl: async u => { asked.push(u); throw new TypeError('cors'); } }).load('https://youtube.com/'); assert.match(home.html, /name="search_query"/); assert.deepEqual(asked, []);
+});
+test('bright pictures are turned down, dark ones are left alone', () => {
+  const w = 60, h = 40, make = f => Float32Array.from({ length: w * h }, (_, i) => f(i % w, i / w | 0)), mean = a => a.reduce((s, x) => s + x, 0) / a.length, inside = (x, y) => x > 20 && x < 40 && y > 8 && y < 32;
+  assert.equal(calmGray(make(() => 0.3), w, h), null);
+  const product = calmGray(make((x, y) => inside(x, y) ? 0.5 : 0.97), w, h); assert.ok(product[0] < 0.15); assert.ok(Math.abs(product[20 * w + 30] - 0.5) < 0.01);
+  const writing = calmGray(make((x, y) => y % 6 === 3 && x > 5 && x < 55 ? 0.05 : 1), w, h); assert.ok(writing[0] < 0.05); assert.ok(writing[3 * w + 30] > 0.85);
+  const photo = calmGray(make((x, y) => 0.6 + 0.3 * ((x * 7 + y * 13) % 10) / 10), w, h); assert.ok(mean(photo) < 0.5); assert.ok(Math.max(...photo) - Math.min(...photo) > 0.2);
 });

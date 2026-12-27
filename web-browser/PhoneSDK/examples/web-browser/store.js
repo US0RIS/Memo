@@ -1,6 +1,6 @@
 // Everything the browser remembers. It stays in this plugin's private storage on the phone.
 export const DEFAULTS = Object.freeze({
-  reader: null, engine: 'bing', mode: 'auto', large: false, airy: false, zoom: 400, images: true, imageService: true,
+  reader: null, engine: 'bing', mode: 'auto', large: false, airy: false, zoom: 400, images: true, calm: true, imageService: true,
   lines: 3, speed: 8, cursor: false, swapX: false, swapY: false, gestures: false, rawInput: true, history: true, restore: true,
   helperOn: false, helperUrl: '', helperKey: '', speechUrl: '', speechKey: '', speechModel: 'whisper-1', guide: false,
   map: Object.freeze({ wheelDown: 'scrollDown', wheelUp: 'scrollUp', press: 'press', double: 'menu', triple: 'back', long: 'exit', back: 'back', menu: 'menu', next: 'pageDown', previous: 'pageUp', headLeft: 'pageUp', headRight: 'pageDown', nod: 'press' }),

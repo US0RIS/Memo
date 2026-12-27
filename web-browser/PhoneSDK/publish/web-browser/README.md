@@ -1,4 +1,6 @@
-# Web Browser 1.0.0: release report
+# Web Browser 1.0.3: release report
+
+Phone app 1.0.3 works with glasses app 1.0.0. New in 1.0.3: YouTube search, channel and video pages show their lists (videos do not play); ESPN headlines from its public feeds; white backgrounds and bright pictures are dimmed (can be turned off). New in 1.0.2, for Visual: stylesheets load when a short address leads to `www` (in Apple's web engine they hung and the page was drawn bare), one stuck stylesheet no longer blocks the rest, words waiting for a script to fade them in are shown, words over pictures get a dark ground, and menu and search buttons get their icon. Checked in Apple's web engine with the front pages of Apple, CNN, Stripe, Microsoft, Nike and GitHub. ESPN articles and Tesla refused the reader service; ESPN opened through the computer helper, Tesla refused that too. New in 1.0.1: New York Times headlines from its public feeds, and robot-check pages are reported as blocked on every route instead of shown as the page.
 
 Everything here was measured on a Mac. **Nothing has run on real glasses, an iPhone or a ring.**
 
@@ -6,7 +8,7 @@ Everything here was measured on a Mac. **Nothing has run on real glasses, an iPh
 
 | Check | Where | Result |
 | --- | --- | --- |
-| 19 browser tests: layout, picking, typing, head cursor, calls, damaged messages, slow links, reconnects, privacy rules | Phone code with the real glasses C code, memory checks on | Pass |
+| 25 browser tests: layout, picking, typing, head cursor, calls, damaged messages, slow links, reconnects, privacy rules | Phone code with the real glasses C code, memory checks on | Pass |
 | 431 other PhoneSDK tests, `npm run check` | Node | Pass |
 | Feature run: find, forms, tabs, private tabs, bookmarks, Visual links, sign-in through the helper | Chrome, practice site, simulated 30 KB/s link | Pass |
 | Page loading, views and drawing of five live sites | Apple's web engine on macOS | Pass; a sixth (Stack Overflow) refused and was reported |

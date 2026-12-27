@@ -17,12 +17,16 @@ By default the page decides: articles open in Reader, front pages, search result
 A web view may only read sites that allow it, and most do not. In this order:
 
 1. **Your own computer**, if you connected it (below).
-2. **Directly**: Wikipedia, GitHub projects, and any site that allows other pages to read it.
+2. **Directly**: Wikipedia, GitHub projects, New York Times and ESPN headlines and sections (from their public feeds; articles take the normal route), and any site that allows other pages to read it.
 3. **Reader service** (Jina, `r.jina.ai`), only after you agree. It is free without an account for 20 pages a minute, runs the page's scripts, and sees the addresses you visit, also those from private tabs. Private network addresses are never sent to it.
 
 Images that a site does not share go through `weserv.nl`; this is off in private tabs and can be turned off.
 
-Some sites refuse the reader service: in our tests Reddit, Stack Overflow, DuckDuckGo. The browser says so and offers the phone or your own computer. It does not try to get around refusals, logins, paywalls or certificate errors.
+Some sites refuse the reader service: in our tests Reddit, Stack Overflow, DuckDuckGo. The New York Times does so some of the time ("Please enable JS and disable any ad blocker" is its robot check, not a setting). ESPN articles and Tesla were refused too; ESPN works through your own computer, Tesla did not.
+
+YouTube's search, channel and video pages are shown as lists, read from the data in the page. Videos do not play. Its front page is empty for anyone signed out, so it offers a search instead.
+
+Bright pictures and white picture backgrounds are dimmed, because white is the brightest light on a see-through display. **Dim bright pictures** in Settings turns this off. The browser says so and offers the phone or your own computer. It does not try to get around refusals, logins, paywalls or certificate errors.
 
 ## Your own computer (optional)
 

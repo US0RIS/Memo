@@ -3,13 +3,38 @@
 // unlit, pictures as they are. Strips are painted only when the glasses need them.
 import { STRIP_ROWS } from './protocol.js';
 import { encodeStrip } from './strip.js';
-import { absolute, bestImage, isField, describe } from './page.js';
+import { absolute, bestImage, isField, describe, otherName } from './page.js';
 const WIDTH = 600, CHUNK = 10, IMAGES = 'https://images.weserv.nl/';
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16 - 0.5);
 const colour = (() => { const cache = new Map(); return c => { let v = cache.get(c); if (!v) { const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]; v = { l: (m[0] * 0.299 + m[1] * 0.587 + m[2] * 0.114) / 255, a: m.length > 3 ? m[3] : 1 }; cache.set(c, v); } return v; }; })();
 const PLAIN = 'body{font:16px/1.4 sans-serif;margin:10px}h1{font-size:24px}h2{font-size:19px}h3{font-size:17px}h1,h2,h3,p{margin:8px 0}ul,ol{list-style:none;padding:0;margin:4px 0}li{margin:4px 0}img{width:auto!important;height:auto!important;max-width:100%;max-height:220px}svg{width:18px!important;height:18px!important}nav li,header li,footer li{display:inline-block;margin-right:12px}button{border:0}';
 const gray = v => { const n = Math.round(Math.max(0, Math.min(1, v)) * 255); return `rgb(${n},${n},${n})`; };
 
+// On a see-through display, white is a lamp. A plain light background is turned down to a faint
+// glow while the subject keeps its tones; other bright pictures are darkened as a whole.
+export function calmGray(v, w, h, limit = 0.42) {
+  const n = w * h, out = Float32Array.from(v); let sum = 0; for (const l of v) sum += l; if (sum / n <= limit) return null;
+  const back = new Uint8Array(n), stack = [], LIGHT = 0.8, add = (i, from) => { if (!back[i] && v[i] > LIGHT && Math.abs(v[i] - from) < 0.05) { back[i] = 1; stack.push(i); } };
+  for (let x = 0; x < w; x++) { add(x, v[x]); add(n - w + x, v[n - w + x]); } for (let y = 0; y < h; y++) { add(y * w, v[y * w]); add(y * w + w - 1, v[y * w + w - 1]); }
+  let count = 0; while (stack.length) { const i = stack.pop(), x = i % w; count++; if (x) add(i - 1, v[i]); if (x < w - 1) add(i + 1, v[i]); if (i >= w) add(i - w, v[i]); if (i < n - w) add(i + w, v[i]); }
+  if (count > n * 0.15) {
+    // Light left inside letters and along edges belongs to the background too.
+    let dark = 0, rest = 0, edge = 0; for (let i = 0; i < n; i++) if (!back[i]) { rest++; if (v[i] < 0.5) dark++; const x = i % w; if ((x && back[i - 1]) || (x < w - 1 && back[i + 1]) || (i >= w && back[i - w]) || (i < n - w && back[i + w])) edge++; }
+    // Thin dark lines on white are writing or a drawing: those read better turned around.
+    if (rest && edge > rest * 0.35 && dark > rest * 0.3) { for (let i = 0; i < n; i++) out[i] = (1 - v[i]) * 0.95; return out; }
+    for (let i = 0; i < n; i++) if (back[i]) out[i] = 0.12; else { const x = i % w; if (v[i] > 0.6 && ((x && back[i - 1]) || (x < w - 1 && back[i + 1]) || (i >= w && back[i - w]) || (i < n - w && back[i + w]))) out[i] = v[i] * 0.5; }
+  }
+  sum = 0; for (const l of out) sum += l; const mean = sum / n; if (mean > limit) { const k = Math.log(limit) / Math.log(mean); for (let i = 0; i < n; i++) out[i] **= k; }
+  return out;
+}
+export function calmed(image, width) {
+  const w = Math.max(1, Math.min(WIDTH, Math.round(width), image.naturalWidth || width)), h = Math.max(1, Math.round(w * image.naturalHeight / image.naturalWidth)); if (w < 24 || h < 24 || h > 4000) return image;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(image, 0, 0, w, h); const shot = x.getImageData(0, 0, w, h), d = shot.data, v = new Float32Array(w * h);
+  for (let i = 0; i < v.length; i++) v[i] = (d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) / 255 * d[i * 4 + 3] / 255;
+  const out = calmGray(v, w, h); if (!out) return image;
+  for (let i = 0; i < v.length; i++) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = Math.round(out[i] * 255); d[i * 4 + 3] = 255; }
+  x.putImageData(shot, 0, 0); c.naturalWidth = w; c.naturalHeight = h; return c;
+}
 export async function loadImage(src, { resize = 0, service = true } = {}) {
   const open = async (url, ms) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.referrerPolicy = 'no-referrer'; i.src = url; await Promise.race([i.decode(), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]); return i; };
   try { return await open(src, 6000); } catch (e) { if (!service || !/^https?:/.test(src)) throw e; return open(`${IMAGES}?url=${encodeURIComponent(src)}${resize ? `&w=${resize}&we` : ''}`, 9000); }
@@ -32,7 +57,7 @@ export function imagePixels(image, maxW, maxH, enlarge = false) {
 }
 
 export class VisualPage {
-  constructor(page, { width = 400, images = true, imageService = true, holder = document.body } = {}) { Object.assign(this, { page, css: width, scale: WIDTH / width, images, imageService, holder, strips: new Map(), pictures: new Map(), links: [] }); }
+  constructor(page, { width = 400, images = true, calm = true, imageService = true, holder = document.body } = {}) { Object.assign(this, { page, css: width, scale: WIDTH / width, images, calm, imageService, holder, strips: new Map(), pictures: new Map(), links: [] }); }
   async layout({ signal } = {}) {
     const f = this.frame = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-same-origin'); f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
     f.style.cssText = `position:fixed;left:-10000px;top:0;width:${this.css}px;height:1200px;border:0;visibility:hidden`;
@@ -47,8 +72,13 @@ export class VisualPage {
     }
     const style = copy.createElement('style');
     style.textContent = 'svg:not([width]){width:1.5em;height:1.5em}*{animation:none!important;transition:none!important;scroll-behavior:auto!important}img{max-width:100%}'; copy.head.append(style);
-    const ready = new Promise(r => { f.onload = r; }); f.srcdoc = `<!doctype html>${copy.documentElement.outerHTML}`; this.holder.append(f);
-    await Promise.race([ready, new Promise(r => setTimeout(r, 7000)), new Promise((_, no) => signal?.addEventListener('abort', () => no(signal.reason), { once: true }))]);
+    let loaded = false; const ready = new Promise(r => { f.onload = () => { loaded = true; r(); }; }); f.srcdoc = `<!doctype html>${copy.documentElement.outerHTML}`; this.holder.append(f);
+    // Apple's web engine applies no style at all while one stylesheet is missing. So one that
+    // hangs is first asked for at the site's other name, then left out for the others' sake.
+    const late = act => { if (loaded || !f.contentDocument) return; for (const l of f.contentDocument.querySelectorAll('link[rel~="stylesheet"][href]')) if (!l.sheet) act(l); };
+    const timers = [setTimeout(() => late(l => { const u = otherName(l.href); if (u) l.href = u; }), 2000), setTimeout(() => late(l => l.remove()), 4500)];
+    signal?.addEventListener('abort', () => timers.forEach(clearTimeout), { once: true });
+    await Promise.race([ready, new Promise(r => setTimeout(r, 5000)), new Promise((_, no) => signal?.addEventListener('abort', () => no(signal.reason), { once: true }))]);
     const d = f.contentDocument, root = d.scrollingElement ?? d.documentElement;
     // Some sites build their styles with scripts, and those get lost on the way. When most text
     // is still in the web engine's own font, a plain readable page beats a broken one.
@@ -64,9 +94,16 @@ export class VisualPage {
   #collect(d) {
     const view = d.defaultView, body = view.getComputedStyle(d.body), html = view.getComputedStyle(d.documentElement);
     const ground = [body, html].map(s => colour(s.backgroundColor)).find(c => c.a > 0.5); this.light = (ground?.l ?? 1) > 0.5;
-    const level = c => this.light ? 1 - c.l : c.l, items = this.items = [], walk = (e, under, clip, bright) => {
-      const s = view.getComputedStyle(e); if (s.display === 'none' || +s.opacity < 0.1) return;
-      const r = e.getBoundingClientRect(), shown = s.visibility !== 'hidden'; let area = clip;
+    const level = c => this.light ? 1 - c.l : c.l, items = this.items = [], revealed = new Set(), walk = (e, under, clip, waiting) => {
+      const s = view.getComputedStyle(e); if (s.display === 'none') return;
+      // Invisible words that hold their place wait for a script to fade them in; there is none
+      // here, so they are shown. Invisible things floating over the page are closed menus.
+      // Closed menus also sit inside headers, so nothing is revealed there (waiting is null).
+      if (/^(nav|header)$|-(\w+-)*(nav|header|menu|dropdown|dialog|modal|drawer)\b/.test(e.localName) || e.getAttribute('role') === 'navigation') waiting = null;
+      if (+s.opacity < 0.1 && (waiting === null || !/^(static|relative)$/.test(s.position) || !e.textContent.trim())) return;
+      // The same goes for a site's own elements, hidden until a script defines them.
+      if (waiting !== null) waiting = /^(static|relative)$/.test(s.position) && (waiting || e.localName.includes('-')); if (waiting) revealed.add(e);
+      const r = e.getBoundingClientRect(), shown = waiting || s.visibility !== 'hidden'; let area = clip;
       if (s.position === 'fixed' && r.height > 200) return; // cookie walls and pop-ups cover everything
       if (shown && r.width > 0 && r.height > 0) {
         const bg = colour(s.backgroundColor); if (bg.a > 0.3) { under = level(bg); items.push({ type: 'box', r, fill: Math.min(0.2, under * 0.24), clip }); }
@@ -78,18 +115,18 @@ export class VisualPage {
       if (/^(svg|select|textarea|button|input|canvas|video)$/.test(e.localName) && isField(e)) return;
       if (e.localName === 'li' && s.listStyleType !== 'none' && shown) items.push({ type: 'dot', r, size: parseFloat(s.fontSize), clip });
       for (const c of e.childNodes) {
-        if (c.nodeType === 1) walk(c, under, area, bright);
+        if (c.nodeType === 1) walk(c, under, area, waiting);
         else if (c.nodeType === 3 && shown && c.data.trim()) items.push({ type: 'text', node: c, under, clip: area, font: `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`, size: parseFloat(s.fontSize), level: level(colour(s.color)), upper: s.textTransform, underline: s.textDecorationLine.includes('underline') });
       }
     };
-    walk(d.body, 0, null);
+    walk(d.body, 0, null, false);
     this.doc = d; this.range = d.createRange();
     for (const t of items) if (t.type === 'text') { this.range.selectNodeContents(t.node); t.r = this.range.getBoundingClientRect(); }
     this.items = items.filter(t => t.r.width > 0 && t.r.height > 0 && t.r.right > 0 && t.r.left < this.css);
     this.targetList = [];
     for (const e of d.querySelectorAll('a[href],button,input,select,textarea,summary')) {
       const at = this.original[+e.dataset.gm], field = isField(at) , href = e.localName === 'a' && absolute(at.getAttribute('href'), this.page.base); if (!field && !href) continue;
-      const s = view.getComputedStyle(e); if (s.visibility === 'hidden') continue;
+      const s = view.getComputedStyle(e); if (s.visibility === 'hidden' && !revealed.has(e)) continue;
       const all = [...e.getClientRects()].filter(r => r.width > 3 && r.height > 3), r = all[0]; if (!r || r.right <= 0 || r.left >= this.css) continue;
       let box = r; const inner = e.querySelector('img'); if (inner && r.height < 8) box = inner.getBoundingClientRect();
       const y = Math.round(box.top * this.scale), x = Math.max(0, Math.round(box.left * this.scale));
@@ -107,12 +144,14 @@ export class VisualPage {
   }
   async #paint(chunk) {
     const rows = CHUNK * STRIP_ROWS, top = chunk * rows / this.scale, bottom = top + rows / this.scale, here = this.items.filter(t => t.r.bottom > top - 4 && t.r.top < bottom + 4);
+    // Words go on last: a picture laid over them would make them unreadable.
+    const last = t => t.type === 'text' || t.type === 'field'; here.sort((a, b) => last(a) - last(b));
     if (this.images) {
       const wait = here.filter(t => t.type === 'image' && !this.pictures.has(t.src));
       if (wait.length) {
         for (const t of wait) this.pictures.set(t.src, undefined);
         let late = false;
-        const all = Promise.all(wait.map(async t => { let i = null; try { i = await loadImage(t.src, { resize: Math.ceil(t.r.width * this.scale), service: this.imageService }); } catch { /* its description stays */ } this.pictures.set(t.src, i); return i; }));
+        const all = Promise.all(wait.map(async t => { let i = null; try { i = await loadImage(t.src, { resize: Math.ceil(t.r.width * this.scale), service: this.imageService }); if (this.calm && t.r.width * t.r.height * this.scale ** 2 > 9000) i = calmed(i, t.r.width * this.scale); } catch { /* its description stays */ } this.pictures.set(t.src, i); return i; }));
         // Words do not wait for slow pictures: those are painted once they arrive.
         await Promise.race([all, new Promise(r => setTimeout(() => { late = true; r(); }, 500))]);
         if (late) all.then(list => { if (!this.frame || !list.some(Boolean)) return; for (let i = 0; i < CHUNK; i++) this.strips.delete(chunk * CHUNK + i); this.onChange?.(chunk * CHUNK, CHUNK); });
@@ -138,13 +177,23 @@ export class VisualPage {
         }
       } else if (t.type === 'field') {
         x.strokeStyle = gray(0.67); x.lineWidth = 1.4 / this.scale; x.strokeRect(r.left, r.top, r.width, r.height); x.fillStyle = '#fff'; x.font = `${t.size}px sans-serif`;
-        const own = t.element, words = own ? (/^(submit|button|reset)$/.test(own.type) ? describe(own).replace(/^\[ | \]$/g, '') : /^(checkbox|radio)$/.test(own.type) ? (own.checked ? 'x' : '') : own.value ? describe(own).replace(/^[^:]*: /, '') : own.placeholder || '') : '';
-        if (words) {
+        const own = t.element, words = own ? (/^(submit|button|reset)$/.test(own.type) ? describe(own).replace(/^\[ | \]$/g, '') : /^(checkbox|radio)$/.test(own.type) ? (own.checked ? 'x' : '') : own.value ? describe(own).replace(/^[^:]*: /, '') : this.#labelled(r) ? '' : own.placeholder || '') : '';
+        const sign = r.width < 64 && r.height < 64 && x.measureText(words).width > r.width - 8 && (/\b(menu|navigation|nav)\b/i.test(words) ? 'menu' : /\bsearch\b/i.test(words) ? 'search' : null);
+        if (sign) { // small icon buttons lose their icon on the way: draw the two usual ones
+          const u = Math.min(r.width, r.height) * 0.22, cx = r.left + r.width / 2, cy = r.top + r.height / 2; x.strokeStyle = '#fff'; x.lineWidth = 2 / this.scale; x.beginPath();
+          if (sign === 'menu') for (const k of [-1, 0, 1]) { x.moveTo(cx - u, cy + k * u * 0.7); x.lineTo(cx + u, cy + k * u * 0.7); } else { x.arc(cx - u * 0.2, cy - u * 0.2, u * 0.75, 0, 7); x.moveTo(cx + u * 0.35, cy + u * 0.35); x.lineTo(cx + u, cy + u); }
+          x.stroke();
+        } else if (words) {
           // Labels wider than their box get a smaller size, not squeezed letters.
           const room = r.width - 8, size = Math.max(10, Math.min(t.size, t.size * room / x.measureText(words).width)); x.font = `${size}px sans-serif`;
           x.beginPath(); x.rect(r.left, r.top, r.width, r.height); x.clip(); x.fillText(words, r.left + 4, r.top + r.height / 2 + size * 0.35);
         }
-      } else this.#text(x, t, top, bottom);
+      } else this.#text(x, t, top, bottom, (r, w) => {
+        // On a photograph, words get a dark ground.
+        if (r.bottom <= top || r.top >= bottom) return;
+        const y = Math.max(0, Math.min(rows - 1, Math.round(((r.top + r.bottom) / 2 - top) * this.scale))), a = Math.max(0, Math.round(r.left * this.scale)), b = Math.min(WIDTH - 1, Math.round((r.left + w) * this.scale)); if (!(photo[y * WIDTH + a] || photo[y * WIDTH + b] || photo[y * WIDTH + ((a + b) >> 1)])) return;
+        const box = { left: r.left - 3, right: r.left + w + 3, top: r.top, bottom: r.bottom }, ink = x.fillStyle; x.fillStyle = '#000'; x.fillRect(box.left, box.top, box.right - box.left, box.bottom - box.top); x.fillStyle = ink; this.#mark(photo, box, top, rows, 0, t.clip); return true;
+      });
       x.restore();
     }
     const d = x.getImageData(0, 0, WIDTH, rows).data, q = new Uint8Array(WIDTH * rows);
@@ -155,6 +204,8 @@ export class VisualPage {
     for (let i = 0; i < CHUNK; i++) this.strips.set(chunk * CHUNK + i, encodeStrip(q, WIDTH, STRIP_ROWS, i * STRIP_ROWS * WIDTH));
     await new Promise(r => setTimeout(r)); // let a new scroll position in
   }
+  // Some forms lay their own label over the empty field, in place of its hint.
+  #labelled(f) { return this.items.some(t => t.type === 'text' && t.r.left >= f.left - 2 && t.r.right <= f.right + 2 && t.r.top >= f.top - 2 && t.r.bottom <= f.bottom + 2); }
   #mark(photo, r, top, rows, value, clip) {
     const s = this.scale, x0 = Math.max(0, Math.round(Math.max(r.left, clip?.left ?? -1e9) * s)), x1 = Math.min(WIDTH, Math.round(Math.min(r.right, clip?.right ?? 1e9) * s)), y0 = Math.max(0, Math.round((Math.max(r.top, clip?.top ?? -1e9) - top) * s)), y1 = Math.min(rows, Math.round((Math.min(r.bottom, clip?.bottom ?? 1e9) - top) * s));
     for (let y = y0; y < y1; y++) if (x1 > x0) photo.fill(value, y * WIDTH + x0, y * WIDTH + x1);
@@ -166,10 +217,10 @@ export class VisualPage {
     const dark = n > 0 && n < 576 * 0.85 && sum / n < 0.4; this.tone.set(src, dark); return dark;
   }
   // Draws words where the web engine placed them, so line breaks stay exactly as laid out.
-  #text(x, t, top, bottom) {
+  #text(x, t, top, bottom, ground) {
     const data = t.node.data, range = this.range, contrast = Math.abs(t.level - t.under); x.font = t.font;
     x.fillStyle = gray(contrast > 0.45 ? 1 : contrast > 0.2 ? 0.78 : 0.6);
-    let run = '', left = 0, line = null; const flush = () => { if (run.trim() && line && line.bottom > top - 4 && line.top < bottom + 4) { const w = Math.max(1, line.right - left), base = line.top + (line.bottom - line.top) / 2 + t.size * 0.35; x.fillText(run, left, base, w * 1.03 + 1); if (t.underline) x.fillRect(left, base + 2, w, 1 / this.scale); } run = ''; line = null; };
+    let run = '', left = 0, line = null; const flush = () => { if (run.trim() && line && line.bottom > top - 4 && line.top < bottom + 4) { const w = Math.max(1, line.right - left), base = line.top + (line.bottom - line.top) / 2 + t.size * 0.35; if (ground({ left, top: Math.max(line.top, base - t.size * 0.8), bottom: Math.min(line.bottom, base + t.size * 0.25) }, w)) x.fillStyle = '#fff'; x.fillText(run, left, base, w * 1.03 + 1); if (t.underline) x.fillRect(left, base + 2, w, 1 / this.scale); } run = ''; line = null; };
     const shape = s => t.upper === 'uppercase' ? s.toUpperCase() : t.upper === 'capitalize' ? s.replace(/(^|\s)\S/g, m => m.toUpperCase()) : s;
     for (const m of data.matchAll(/\S+/g)) {
       range.setStart(t.node, m.index); range.setEnd(t.node, m.index + m[0].length); const all = range.getClientRects(); if (!all.length) continue;
