@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Core Library components</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="components.css">
+</head>
+<body>
+  <!-- Every component once. Serve the folder (python3 -m http.server) and open this page. -->
+  <main class="screen">
+    <header class="nav"><button class="icon-button" aria-label="Back"><i data-icon="back"></i></button><h1>Components</h1><button class="icon-button" aria-label="Settings"><i data-icon="settings"></i></button></header>
+    <div class="content">
+      <div class="connection ready" role="status"><i data-icon="glasses"></i><div><strong>Glasses ready</strong><span>Battery 80%</span></div></div>
+      <div class="connection problem" role="status"><i data-icon="alert"></i><div><strong>Glasses not connected</strong><span>Open the app on your glasses</span></div></div>
+      <div class="tabs" role="tablist"><button role="tab" aria-selected="true">First</button><button role="tab" aria-selected="false">Second</button></div>
+      <button class="primary">Primary</button>
+      <button class="secondary"><i data-icon="pocket"></i>Pocket mode</button>
+      <button class="primary" disabled>Not available</button>
+      <div class="tools" style="justify-content:center;align-items:center"><button class="round" aria-label="Previous"><i data-icon="previous"></i></button><button class="round main" aria-label="Play"><i data-icon="play"></i></button><button class="round" aria-label="Next"><i data-icon="next"></i></button></div>
+      <h3>Settings</h3>
+      <div class="card group">
+        <button class="row"><i data-icon="picture"></i><span class="grow">Picture<small>A row that opens another page</small></span><i data-icon="forward"></i></button>
+        <label class="row"><span>Head gestures<small>Off unless someone asks for them</small></span><input type="checkbox" role="switch"></label>
+        <label class="row"><span>Hide sensitive content</span><input type="checkbox" role="switch" checked></label>
+        <div class="pad"><label class="slider"><span>Sound timing<output>0 ms</output></span><input type="range"></label></div>
+      </div>
+      <div class="choices" role="radiogroup" aria-label="Choice"><label class="choice"><input type="radio" name="c" checked><span>Automatic<small>Suits most people</small></span></label><label class="choice"><input type="radio" name="c"><span>Sharp</span></label></div>
+      <label class="field">Topic<input type="search" placeholder="Anything"><small>A field with an explanation</small></label>
+      <p class="error" role="alert">Something went wrong, and this says what to do.</p>
+      <dl class="card list"><div><dt>Round trip</dt><dd>Measured numbers go here</dd></div><div><dt>Taken on</dt><dd>Simulator</dd></div></dl>
+      <h3>Icons</h3>
+      <div id="icons" class="card pad" style="flex-flow:row wrap"></div>
+    </div>
+  </main>
+  <script type="module">
+    import { ICONS, setIcon } from './icons.js';
+    for (const name of Object.keys(ICONS)) { const i = document.createElement('i'); i.dataset.icon = name; i.title = name; document.querySelector('#icons').append(i); }
+    for (const e of document.querySelectorAll('[data-icon]')) setIcon(e, e.dataset.icon);
+  </script>
+</body>
+</html>

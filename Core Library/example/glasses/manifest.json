@@ -1,0 +1,7 @@
+{
+  "id": "com.memomind.example.core-demo",
+  "name": "Core Demo",
+  "version": 1,
+  "abi_version": 256,
+  "provides": { "protocols": [ { "id": "gm.core-demo", "version": "1.0" } ] }
+}
