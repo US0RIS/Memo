@@ -1,0 +1,5 @@
+# Memo
+
+Projects for MemoMind smart glasses. Each folder is one project.
+
+- [shorts-player](shorts-player/): short vertical videos on the glasses, controlled with a ring

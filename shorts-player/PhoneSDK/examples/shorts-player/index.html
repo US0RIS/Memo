@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Shorts Player</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Stays rendered under the other screens: a hidden video stops giving frames. -->
+  <main id="watch" class="screen">
+    <header class="nav"><h1>Shorts Player</h1><span class="tools"><button id="open-library" class="icon-button" aria-label="Library"><i data-icon="library"></i></button><button id="open-settings" class="icon-button" aria-label="Settings"><i data-icon="settings"></i></button></span></header>
+    <div class="content">
+      <div id="link" class="connection" role="status"><i data-icon="glasses"></i><div><strong id="link-title">Connecting to your glasses</strong><span id="link-detail"></span></div></div>
+      <section id="stage" aria-label="Current video">
+        <video muted></video><video muted></video><video muted></video>
+        <div id="welcome"><i data-icon="feed"></i><p>Short videos on your glasses, with your phone in your pocket</p></div>
+      </section>
+      <div id="caption" hidden><div><strong id="title"></strong><a id="credit" target="_blank" rel="noopener"></a></div><button id="open-more" class="icon-button" aria-label="More about this video"><i data-icon="more"></i></button></div>
+      <div id="progress" hidden><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in the video"><span><output id="time-now">0:00</output><output id="time-all">0:00</output></span></div>
+      <p id="message" role="status"></p>
+      <nav id="controls" aria-label="Playback" hidden>
+        <button id="like" class="icon-button" aria-label="Like" aria-pressed="false"><i data-icon="like"></i></button>
+        <button id="previous" class="round" aria-label="Previous video"><i data-icon="previous"></i></button>
+        <button id="toggle" class="round main" aria-label="Play"><i data-icon="play"></i></button>
+        <button id="next" class="round" aria-label="Next video"><i data-icon="next"></i></button>
+        <button id="keep" class="icon-button" aria-label="Save" aria-pressed="false"><i data-icon="save"></i></button>
+      </nav>
+      <button id="start" class="primary">Start watching</button>
+      <button id="pocket" class="secondary" hidden><i data-icon="pocket"></i>Pocket mode</button>
+      <button id="open-feed" class="row card"><span><small>Feed</small><span id="feed-name"></span></span><i data-icon="forward"></i></button>
+    </div>
+  </main>
+
+  <section id="feed-screen" class="screen over" aria-label="Choose a feed" hidden>
+    <header class="nav"><button class="icon-button" data-close aria-label="Back"><i data-icon="back"></i></button></header>
+    <form id="feed" class="content">
+      <h2>Choose a feed</h2>
+      <div id="own-feeds" hidden><h3>Your feeds</h3><div id="own-feeds-list" class="card group"></div></div>
+      <div class="choices" role="radiogroup" aria-label="Feed">
+        <label class="choice"><input type="radio" name="source" value="mix"><span>My feed<small>A mix of the sources you choose in Settings</small></span></label>
+        <label class="choice"><input type="radio" name="source" value="commons"><span>Wikimedia Commons<small>Free videos from around the world</small></span></label>
+        <label class="choice"><input type="radio" name="source" value="bluesky"><span>Bluesky<small>Popular videos, no account needed</small></span></label>
+        <label class="choice"><input type="radio" name="source" value="peertube"><span>PeerTube<small>People's videos from independent sites</small></span></label>
+        <label class="choice"><input type="radio" name="source" value="pexels"><span>Pexels<small>Stock clips, needs a free key</small></span></label>
+        <label class="choice"><input type="radio" name="source" value="links"><span>My links<small>Videos from websites that allow it</small></span></label>
+        <label class="choice"><input type="radio" name="source" value="files"><span>On this phone<small>Videos you choose, never uploaded</small></span></label>
+      </div>
+      <label id="topic-row" class="field">Topic<input id="topic" type="search" placeholder="Anything" autocomplete="off" enterkeyhint="go"></label>
+      <label id="key-row" class="field" hidden>Pexels API key<input id="key" type="password" autocomplete="off"><small>Get one at pexels.com/api. It stays on this phone and is sent only to Pexels.</small></label>
+      <label id="links-row" class="field" hidden>Video links<textarea id="links" rows="3" placeholder="https://example.com/clip.mp4" autocapitalize="off" spellcheck="false"></textarea><small>One per line. TikTok, YouTube and Instagram links can't be played.</small></label>
+      <label id="files-row" class="field" hidden>Videos<span class="file"><span id="files-name">Choose videos</span><input id="files" type="file" accept="video/*" multiple></span></label>
+      <p id="feed-error" class="error" role="alert"></p>
+      <button class="primary">Start watching</button>
+      <button type="button" id="keep-feed" class="secondary">Save as one of your feeds</button>
+      <div id="keep-feed-form" class="card pad" hidden><label class="field">Name<input id="feed-title" type="text" maxlength="40" autocomplete="off"></label><button type="button" id="keep-feed-ok" class="secondary">Save feed</button></div>
+    </form>
+  </section>
+
+  <section id="settings-screen" class="screen over" aria-label="Settings" hidden>
+    <header class="nav"><button class="icon-button" data-close aria-label="Back"><i data-icon="back"></i></button></header>
+    <div class="content">
+      <h2>Settings</h2>
+      <div class="card group">
+        <button class="row" data-open="feed-settings"><i data-icon="feed"></i><span class="grow">My feed<small>Sources, interests and what to hide</small></span><i data-icon="forward"></i></button>
+        <button class="row" data-open="picture-settings"><i data-icon="picture"></i><span class="grow">Picture and captions<small>Look, framing, smoothness and subtitles</small></span><i data-icon="forward"></i></button>
+        <button class="row" data-open="glasses-settings"><i data-icon="glasses"></i><span class="grow">Glasses and controls<small>Menu, gestures and what stays on screen</small></span><i data-icon="forward"></i></button>
+        <button class="row" data-open="playback-settings"><i data-icon="clock"></i><span class="grow">Playback and time<small>Speed, reminders, data and battery</small></span><i data-icon="forward"></i></button>
+        <button class="row" data-open="privacy-settings"><i data-icon="privacy"></i><span class="grow">Privacy and downloads<small>History, storage and what leaves your phone</small></span><i data-icon="forward"></i></button>
+      </div>
+      <button id="open-advanced" class="row card"><span>Advanced<small>Sound timing, caption service, ring test and performance</small></span><i data-icon="forward"></i></button>
+      <button id="show-guide" class="row card"><span>Show the introduction again</span><i data-icon="forward"></i></button>
+    </div>
+  </section>
+
+  <section id="feed-settings" class="screen over" aria-label="My feed" hidden>
+    <header class="nav"><button class="icon-button" data-close aria-label="Back"><i data-icon="back"></i></button></header>
+    <div class="content">
+      <h2>My feed</h2>
+      <h3>Sources</h3>
+      <div class="card group" role="group" aria-label="Sources in My feed">
+        <label class="row"><span>Bluesky<small>Popular social videos</small></span><input id="mixBluesky" type="checkbox" role="switch" checked></label>
+        <label class="row"><span>Wikimedia Commons<small>Free videos from around the world</small></span><input id="mixCommons" type="checkbox" role="switch" checked></label>
+        <label class="row"><span>PeerTube<small>People's videos from independent sites</small></span><input id="mixPeertube" type="checkbox" role="switch" checked></label>
+        <label class="row"><span>Pexels<small><span id="pexels-hint">Stock clips</span></small></span><input id="mixPexels" type="checkbox" role="switch"></label>
+      </div>
+      <p id="sources-note" class="note" role="status" hidden>My feed needs at least one source.</p>
+      <div class="card group">
+        <label class="row"><span>Personalize<small>Shows more of what you watch and less of what you skip. It learns on this phone only.</small></span><input id="personal" type="checkbox" role="switch" checked></label>
+        <div id="personal-more" class="pad">
+          <label class="field">Interests<input id="interests" type="text" placeholder="cats, cycling, cooking" autocomplete="off"><small>Separate with commas. These are searched for on your sources.</small></label>
+          <button id="forget" class="secondary">Forget what it learned</button>
+        </div>
+      </div>
+      <button id="open-people" class="row card" data-open="people-screen"><span>People<small id="people-summary"></small></span><i data-icon="forward"></i></button>
+      <h3>What to hide</h3>
+      <div class="card group">
+        <label class="row"><span>Hide sensitive videos<small>Adult and graphic videos. Some may be unlabelled and still appear.</small></span><input id="safe" type="checkbox" role="switch" checked></label>
+        <div id="adult" class="pad" role="alertdialog" aria-label="Show sensitive videos?" hidden>
+          <p>This can show nudity, sex and violence on your glasses. Only continue if you are 18 or older.</p>
+          <button id="adult-yes" class="secondary">I'm 18 or older, show them</button>
+          <button id="adult-no" class="secondary">Keep them hidden</button>
+        </div>
+        <label class="row"><span>Filter by language<small id="language-hint"></small></span><input id="oneLanguage" type="checkbox" role="switch" checked></label>
+        <div class="pad"><label class="field">Hide videos that mention<input id="hideWords" type="text" placeholder="politics, spiders" autocomplete="off"><small>Checks titles and names. Separate with commas.</small></label></div>
+      </div>
+
+    </div>
+  </section>
+
+  <section id="people-screen" class="screen over" aria-label="People" hidden>
+    <header class="nav"><button class="icon-button" data-close aria-label="Back"><i data-icon="back"></i></button></header>
+    <div class="content">
+      <h2>People</h2>
+      <h3>Following</h3><div id="follows-list" class="card group"></div>
+      <h3>Hidden</h3><div id="blocked-list" class="card group"></div>
+      <p class="note">Follow or hide someone from the menu next to a video's title.</p>
+    </div>
+  </section>
+
+  <section id="picture-settings" class="screen over" aria-label="Picture and captions" hidden>
+    <header class="nav"><button class="icon-button" data-close aria-label="Back"><i data-icon="back"></i></button></header>
+    <div class="content">
+      <h2>Picture and captions</h2>
+      <h3>Look</h3>
+      <div class="choices" role="radiogroup" aria-label="Look">
+        <label class="choice"><input type="radio" name="look" value="auto"><span>Automatic<small>Adjusts to each scene</small></span></label>
+        <label class="choice"><input type="radio" name="look" value="natural"><span>Natural<small>True to the video</small></span></label>
+        <label class="choice"><input type="radio" name="look" value="contrast"><span>High contrast<small>Easier to see against a bright background</small></span></label>
+        <label class="choice"><input type="radio" name="look" value="sharp"><span>Sharp<small>Clearer faces, details and text</small></span></label>
+      </div>
+      <h3>Framing</h3>
+      <div class="choices" role="radiogroup" aria-label="Framing">
+        <label class="choice"><input type="radio" name="framing" value="fit"><span>Whole picture<small>Nothing is cut off</small></span></label>
+        <label class="choice"><input type="radio" name="framing" value="smart"><span>Smart crop<small>Makes wide videos larger and follows what matters</small></span></label>
+        <label class="choice"><input type="radio" name="framing" value="fill"><span>Fill<small>As tall as possible, always centered</small></span></label>
+      </div>
+      <h3>Smoothness</h3>
+      <div class="choices" role="radiogroup" aria-label="Smoothness">
+        <label class="choice"><input type="radio" name="picture" value="auto"><span>Automatic<small>Lowers detail when the connection is slow</small></span></label>
+        <label class="choice"><input type="radio" name="picture" value="smooth"><span>Smoothest motion<small>Less detail, best on a weak connection</small></span></label>
+        <label class="choice"><input type="radio" name="picture" value="sharp"><span>Most detail<small>Half the frames on a very slow connection</small></span></label>
+      </div>
+      <h3>Captions</h3>
+      <div class="card group">
+        <label class="row"><span>Show captions<small>For videos whose source provides them. Many videos have none.</small></span><input id="captions" type="checkbox" role="switch" checked></label>
+        <div id="captions-more" class="pad">
+          <label class="field">Size<select id="captionSize"><option value="standard">Standard</option><option value="large">Large</option></select></label>
+          <label class="field">Language<select id="captionLanguage"></select></label>
+        </div>
+        <label class="row"><span>Hide when the video has its own<small>Works when text stays at the bottom of the picture</small></span><input id="avoidDouble" type="checkbox" role="switch" checked></label>
+      </div>
+    </div>
+  </section>
+
+  <section id="glasses-settings" class="screen over" aria-label="Glasses and controls" hidden>
+    <header class="nav"><button class="icon-button" data-close aria-label="Back"><i data-icon="back"></i></button></header>
+    <div class="content">
+      <h2>Glasses and controls</h2>
+      <div class="card group">
+        <label class="row"><span>Menu when paused<small>Like, save, dislike or hide a video from your glasses</small></span><input id="menu" type="checkbox" role="switch" checked></label>
+        <label class="row"><span>Always show controls<small>Beside the video. Wide videos leave no room for them.</small></span><input id="sideControls" type="checkbox" role="switch"></label>
+        <label class="row"><span>Always show the title<small>Otherwise it disappears after 3 seconds</small></span><input id="sideTitle" type="checkbox" role="switch"></label>
+        <label class="row"><span>Head gestures<small>Turn right for next, left for previous, nod to pause</small></span><input id="gestures" type="checkbox" role="switch"></label>
+      </div>
+      <h3>While a video plays</h3>
+      <dl class="card group list">
+        <div><dt>Pause</dt><dd>Press, or select on a ring</dd></div>
+        <div><dt>Next video</dt><dd>Press twice, or scroll down</dd></div>
+        <div><dt>Previous video</dt><dd>Scroll up, or press three times if your glasses support it</dd></div>
+        <div><dt>Exit</dt><dd>Hold the button</dd></div>
+      </dl>
+      <h3>In the menu</h3>
+      <dl class="card group list">
+        <div><dt>Move</dt><dd>Press twice, or scroll</dd></div>
+        <div><dt>Choose</dt><dd>Press, or select on a ring</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="playback-settings" class="screen over" aria-label="Playback and time" hidden>
+    <header class="nav"><button class="icon-button" data-close aria-label="Back"><i data-icon="back"></i></button></header>
+    <div class="content">
+      <h2>Playback and time</h2>
+      <div class="card group">
+        <label class="row"><span>Play the next video automatically</span><input id="continuous" type="checkbox" role="switch" checked></label>
+        <div class="pad"><label class="field">Speed<select id="speed"><option value="0.75">0.75×</option><option value="1">Normal</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label></div>
+      </div>
+      <h3>Time</h3>
+      <div class="card group pad"><label class="field">Pause and remind me after<select id="reminder"><option value="0">Never</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select><small id="today"></small></label></div>
+      <h3>Data and battery</h3>
+      <div class="card group">
+        <label class="row"><span>Use less mobile data<small>Loads the next video only near the end of this one, so skipping is slower</small></span><input id="saver" type="checkbox" role="switch"></label>
+        <label class="row"><span>Save battery when low<small>Fewer frames when your glasses are below 20%</small></span><input id="battery" type="checkbox" role="switch" checked></label>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy-settings" class="screen over" aria-label="Privacy and downloads" hidden>
+    <header class="nav"><button class="icon-button" data-close aria-label="Back"><i data-icon="back"></i></button></header>
+    <div class="content">
+      <h2>Privacy and downloads</h2>
+      <div class="card group">
+        <label class="row"><span>Keep a watch history<small>On this phone. Also used to avoid showing the same video twice.</small></span><input id="history" type="checkbox" role="switch" checked></label>
+        <div class="pad"><button id="clear-history" class="secondary">Clear watch history</button></div>
+      </div>
+      <h3>Downloads</h3>
+      <div class="card group">
+        <label class="row"><span>Download on Wi-Fi only<small>Some phones, including iPhones, don't tell the app which network they use. It asks you then.</small></span><input id="wifiOnly" type="checkbox" role="switch" checked></label>
+        <div class="pad"><label class="field">Use up to<select id="storageLimit"><option value="100">100 MB</option><option value="300">300 MB</option><option value="1000">1 GB</option></select><small id="storage-used"></small></label><button id="clear-downloads" class="secondary">Delete all downloads</button></div>
+      </div>
+      <p class="note">Videos load directly from their websites, which can see your phone's IP address and the topics, interests and people you search for or follow. Likes, history and what the app learns stay on this phone. A caption service receives videos only if you set one up under Advanced.</p>
+    </div>
+  </section>
+
+  <section id="advanced-screen" class="screen over" aria-label="Advanced settings" hidden>
+    <header class="nav"><button class="icon-button" data-close aria-label="Back"><i data-icon="back"></i></button></header>
+    <div class="content">
+      <h2>Advanced</h2>
+      <h3>Sound timing</h3>
+      <div class="card group pad">
+        <label class="field">Applies to<select id="offset-for"><option value="">All videos</option><option value="bluesky">Bluesky</option><option value="commons">Wikimedia Commons</option><option value="peertube">PeerTube</option><option value="pexels">Pexels</option><option value="offline">Offline videos</option></select></label>
+        <label class="slider"><span>Move the sound<output id="offset-value">0 ms</output></span><input id="offset" type="range" min="-400" max="400" step="20" value="0"></label>
+        <p class="note">Play the test and move the slider until the flash and the beep happen together.</p>
+        <button id="sync" class="secondary">Play sync test</button>
+      </div>
+      <h3>Ring and button</h3>
+      <div class="card group">
+        <label class="row"><span>Direct ring controls<small>Turn off if your ring stops responding</small></span><input id="raw" type="checkbox" role="switch" checked></label>
+        <div class="row"><span>Last control received<small id="input">None yet</small></span></div>
+      </div>
+      <h3>Caption service</h3>
+      <div class="card group">
+        <label class="row"><span>Create missing captions<small>Sends videos without captions to the service below. Its owner may charge you.</small></span><input id="service" type="checkbox" role="switch"></label>
+        <div id="service-more" class="pad">
+          <label class="field">Address<input id="serviceUrl" type="url" placeholder="https://example.com/v1/audio/transcriptions" autocapitalize="off" autocomplete="off"><small>Any service with an OpenAI-style transcription address</small></label>
+          <label class="field">Key<input id="serviceKey" type="password" autocomplete="off"><small>Stays on this phone and is sent only to that address</small></label>
+          <label class="field">Model<input id="serviceModel" type="text" autocapitalize="off" autocomplete="off"></label>
+          <p id="service-state" class="note" role="status"></p>
+        </div>
+      </div>
+      <h3>Performance</h3>
+      <div class="card group pad">
+        <dl id="stats"><div><dt>Start a video to see figures</dt><dd></dd></div></dl>
+        <label class="field">Measured on<select id="place"><option value="real glasses">Real glasses</option><option value="simulator">Simulator</option></select></label>
+        <button id="bench" class="secondary">Run benchmark</button>
+        <textarea id="result" rows="6" readonly hidden aria-label="Benchmark result"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <section id="library-screen" class="screen over" aria-label="Library" hidden>
+    <header class="nav"><button class="icon-button" data-close aria-label="Back"><i data-icon="back"></i></button></header>
+    <div class="content">
+      <h2>Library</h2>
+      <div class="tabs" role="tablist" aria-label="Library"><button role="tab" data-tab="saved">Saved</button><button role="tab" data-tab="liked">Liked</button><button role="tab" data-tab="history">History</button><button role="tab" data-tab="offline">Offline</button></div>
+      <button id="play-list" class="primary">Play all</button>
+      <p id="library-note" class="note" role="status"></p>
+      <div id="library-list" class="card group" role="tabpanel"></div>
+    </div>
+  </section>
+
+  <section id="more-screen" class="screen over" aria-label="About this video" hidden>
+    <header class="nav"><button class="icon-button" data-close aria-label="Back"><i data-icon="back"></i></button></header>
+    <div class="content">
+      <h2>This video</h2>
+      <div class="card pad"><strong id="more-title"></strong><span id="more-credit" class="note"></span><span id="more-why" class="note"></span></div>
+      <div class="card group">
+        <button id="more-dislike" class="row"><span>Dislike<small>Show less like this</small></span></button>
+        <button id="more-hide" class="row"><span>Not interested<small>Skip it and never show it again</small></span></button>
+        <button id="more-follow" class="row"><span id="follow-label"></span></button>
+        <button id="more-block" class="row"><span id="block-label"></span></button>
+        <button id="more-download" class="row"><span id="download-label"></span></button>
+        <a id="more-page" class="row" target="_blank" rel="noopener"><span>Open the original page</span><i data-icon="forward"></i></a>
+      </div>
+      <p id="more-note" class="note" role="status"></p>
+    </div>
+  </section>
+
+  <section id="guide" class="screen over" aria-label="Introduction" hidden>
+    <div class="content guide">
+      <div class="guide-page"><i id="guide-icon"></i><h2 id="guide-title"></h2><p id="guide-text"></p><dl id="guide-list" class="card group list" hidden></dl></div>
+      <p id="guide-step" class="note"></p>
+      <button id="guide-next" class="primary">Continue</button>
+      <button id="guide-skip" class="secondary" data-close>Skip</button>
+    </div>
+  </section>
+
+  <div id="cover" hidden><p id="cover-state"></p><p>Hold for one second to exit pocket mode</p></div>
+  <script type="module" src="plugin.js"></script>
+</body>
+</html>

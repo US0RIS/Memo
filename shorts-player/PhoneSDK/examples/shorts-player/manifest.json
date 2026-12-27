@@ -1,0 +1,61 @@
+{
+  "id": "com.memomind.example.shorts-player",
+  "name": "Shorts Player",
+  "version": "1.2.0",
+  "entry": "index.html",
+  "bridgeVersion": "2.0",
+  "schemaVersion": 2,
+  "permissionPolicyVersion": 1,
+  "permissions": [
+    {
+      "name": "device.messaging",
+      "required": true,
+      "reason": "Stream video frames to the glasses and receive controls",
+      "scope": {
+        "channels": [
+          21334,
+          21335
+        ]
+      }
+    },
+    {
+      "name": "device.events",
+      "required": false,
+      "reason": "Notice when the glasses disconnect",
+      "scope": {
+        "types": [
+          "connection"
+        ]
+      }
+    },
+    {
+      "name": "network",
+      "required": true,
+      "reason": "Stream online videos"
+    },
+    {
+      "name": "audio.playback",
+      "required": true,
+      "reason": "Play video sound"
+    },
+    {
+      "name": "storage",
+      "required": false,
+      "reason": "Remember your feed and settings"
+    },
+    {
+      "name": "device.info",
+      "required": false,
+      "reason": "Label benchmark results with the connected device"
+    }
+  ],
+  "deviceRequirements": {
+    "requiredPluginId": "com.memomind.example.shorts-player",
+    "protocols": [
+      {
+        "id": "gm.shorts-player",
+        "minVersion": "3.0"
+      }
+    ]
+  }
+}
