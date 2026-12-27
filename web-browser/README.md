@@ -1,4 +1,4 @@
-# Web Browser 1.0.4
+# Source Web Browser 1.0.4
 
 A web browser for MemoMind One glasses: the phone loads and simplifies pages, the glasses show them. A ring or the glasses button scrolls, follows links and types.
 
