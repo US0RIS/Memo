@@ -1,4 +1,4 @@
-# Web Browser 1.0.3
+# Web Browser 1.0.4
 
 A web browser for MemoMind One glasses: the phone loads and simplifies pages, the glasses show them. A ring or the glasses button scrolls, follows links and types.
 
@@ -8,10 +8,10 @@ Most sites cannot be loaded directly by a phone app. For those the browser can u
 
 ## Install
 
-Ready-made packages are in [packages](packages/). These two belong together: the glasses app has not changed since 1.0.0.
+Ready-made packages are in [packages](packages/). Install these two together: phone app 1.0.4 and glasses app version 2.
 
-- `web-browser-1.0.3.mmpkg`: phone app
-- `web_browser-1.0.0.gmp`: glasses app
+- `web-browser-1.0.4.mmpkg`: phone app
+- `web_browser-2.gmp`: glasses app
 
 ## Source
 
@@ -23,7 +23,7 @@ cp -R GlassSDK PhoneSDK plugin-open-platform/
 cd plugin-open-platform
 python3 GlassSDK/build.py build --example web_browser
 cd PhoneSDK && npm ci
-node tools/build-mmpkg.mjs examples/web-browser dist/web-browser-1.0.3.mmpkg
+node tools/build-mmpkg.mjs examples/web-browser dist/web-browser-1.0.4.mmpkg
 node --test tools/test/web-browser.test.mjs
 ```
 

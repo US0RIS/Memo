@@ -1,6 +1,6 @@
 // Visual mode. The phone's own web engine lays the page out, in a frame where no script can
-// run. The result is painted for a dark see-through display: text bright, plain backgrounds
-// unlit, pictures as they are. Strips are painted only when the glasses need them.
+// run. The result is painted for a see-through display: text bright, backgrounds unlit so that
+// the page floats in the room, pictures as they are. Strips are painted only when the glasses need them.
 import { STRIP_ROWS } from './protocol.js';
 import { encodeStrip } from './strip.js';
 import { absolute, bestImage, isField, describe, otherName } from './page.js';
@@ -10,19 +10,22 @@ const colour = (() => { const cache = new Map(); return c => { let v = cache.get
 const PLAIN = 'body{font:16px/1.4 sans-serif;margin:10px}h1{font-size:24px}h2{font-size:19px}h3{font-size:17px}h1,h2,h3,p{margin:8px 0}ul,ol{list-style:none;padding:0;margin:4px 0}li{margin:4px 0}img{width:auto!important;height:auto!important;max-width:100%;max-height:220px}svg{width:18px!important;height:18px!important}nav li,header li,footer li{display:inline-block;margin-right:12px}button{border:0}';
 const gray = v => { const n = Math.round(Math.max(0, Math.min(1, v)) * 255); return `rgb(${n},${n},${n})`; };
 
-// On a see-through display, white is a lamp. A plain light background is turned down to a faint
-// glow while the subject keeps its tones; other bright pictures are darkened as a whole.
+// On a see-through display, white is a lamp. A plain light background is left out so that
+// the subject floats on its own; other bright pictures are darkened as a whole.
 export function calmGray(v, w, h, limit = 0.42) {
-  const n = w * h, out = Float32Array.from(v); let sum = 0; for (const l of v) sum += l; if (sum / n <= limit) return null;
+  const n = w * h, out = Float32Array.from(v); let sum = 0; for (const l of v) sum += l; const bright = sum / n > limit;
   const back = new Uint8Array(n), stack = [], LIGHT = 0.8, add = (i, from) => { if (!back[i] && v[i] > LIGHT && Math.abs(v[i] - from) < 0.05) { back[i] = 1; stack.push(i); } };
   for (let x = 0; x < w; x++) { add(x, v[x]); add(n - w + x, v[n - w + x]); } for (let y = 0; y < h; y++) { add(y * w, v[y * w]); add(y * w + w - 1, v[y * w + w - 1]); }
   let count = 0; while (stack.length) { const i = stack.pop(), x = i % w; count++; if (x) add(i - 1, v[i]); if (x < w - 1) add(i + 1, v[i]); if (i >= w) add(i - w, v[i]); if (i < n - w) add(i + w, v[i]); }
-  if (count > n * 0.15) {
+  // A plain background has one tone and lies all around; a sky or a bright floor does not, and stays.
+  let m = 0, spread = 0; for (let i = 0; i < n; i++) if (back[i]) m += v[i] / count; for (let i = 0; i < n; i++) if (back[i]) spread += (v[i] - m) ** 2 / count;
+  const plain = count > n * 0.15 && spread < 0.0016 && back[0] + back[w - 1] + back[n - w] + back[n - 1] > 2; if (!plain && !bright) return null;
+  if (plain) {
     // Light left inside letters and along edges belongs to the background too.
     let dark = 0, rest = 0, edge = 0; for (let i = 0; i < n; i++) if (!back[i]) { rest++; if (v[i] < 0.5) dark++; const x = i % w; if ((x && back[i - 1]) || (x < w - 1 && back[i + 1]) || (i >= w && back[i - w]) || (i < n - w && back[i + w])) edge++; }
     // Thin dark lines on white are writing or a drawing: those read better turned around.
     if (rest && edge > rest * 0.35 && dark > rest * 0.3) { for (let i = 0; i < n; i++) out[i] = (1 - v[i]) * 0.95; return out; }
-    for (let i = 0; i < n; i++) if (back[i]) out[i] = 0.12; else { const x = i % w; if (v[i] > 0.6 && ((x && back[i - 1]) || (x < w - 1 && back[i + 1]) || (i >= w && back[i - w]) || (i < n - w && back[i + w]))) out[i] = v[i] * 0.5; }
+    for (let i = 0; i < n; i++) if (back[i]) out[i] = 0; else { const x = i % w; if (v[i] > 0.6 && ((x && back[i - 1]) || (x < w - 1 && back[i + 1]) || (i >= w && back[i - w]) || (i < n - w && back[i + w]))) out[i] = v[i] * 0.5; }
   }
   sum = 0; for (const l of out) sum += l; const mean = sum / n; if (mean > limit) { const k = Math.log(limit) / Math.log(mean); for (let i = 0; i < n; i++) out[i] **= k; }
   return out;
@@ -106,7 +109,7 @@ export class VisualPage {
       const r = e.getBoundingClientRect(), shown = waiting || s.visibility !== 'hidden'; let area = clip;
       if (s.position === 'fixed' && r.height > 200) return; // cookie walls and pop-ups cover everything
       if (shown && r.width > 0 && r.height > 0) {
-        const bg = colour(s.backgroundColor); if (bg.a > 0.3) { under = level(bg); items.push({ type: 'box', r, fill: Math.min(0.2, under * 0.24), clip }); }
+        const bg = colour(s.backgroundColor); if (bg.a > 0.3) { const on = under; under = level(bg); items.push({ type: 'box', r, clip }); if (Math.abs(under - on) > 0.25 && r.height < 90 && e.closest('a,button,[role=button]')) items.push({ type: 'border', r, line: [true, true, true, true], clip }); }
         const line = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(s[`border${k}Width`]) > 0 && s[`border${k}Style`] !== 'none' && colour(s[`border${k}Color`]).a > 0.1); if (line.some(Boolean)) items.push({ type: 'border', r, line, clip });
         if (e.localName === 'img') { const at = this.original[+e.dataset.gm], src = at && (bestImage(at, this.page.base, r.width * this.scale) || (/^data:image/.test(at.getAttribute('src') ?? '') ? at.getAttribute('src') : null)); if (src && r.width > 8 && r.height > 8) items.push({ type: 'image', r, src, alt: e.alt, fit: s.objectFit, clip }); }
         else if (isField(e)) { const at = this.original[+e.dataset.gm]; items.push({ type: 'field', r, element: at, size: parseFloat(s.fontSize), clip }); }
@@ -163,7 +166,7 @@ export class VisualPage {
     for (const t of here) {
       x.save(); if (t.clip) { x.beginPath(); x.rect(t.clip.left, t.clip.top, t.clip.right - t.clip.left, t.clip.bottom - t.clip.top); x.clip(); }
       const r = t.r;
-      if (t.type === 'box') { x.fillStyle = gray(t.fill); x.fillRect(r.left, r.top, r.width, r.height); this.#mark(photo, r, top, rows, 0, t.clip); }
+      if (t.type === 'box') { x.fillStyle = '#000'; x.fillRect(r.left, r.top, r.width, r.height); this.#mark(photo, r, top, rows, 0, t.clip); }
       else if (t.type === 'border') { x.fillStyle = gray(0.33); const b = 1.4 / this.scale; if (t.line[0]) x.fillRect(r.left, r.top, r.width, b); if (t.line[2]) x.fillRect(r.left, r.bottom - b, r.width, b); if (t.line[3]) x.fillRect(r.left, r.top, b, r.height); if (t.line[1]) x.fillRect(r.right - b, r.top, b, r.height); }
       else if (t.type === 'dot') { x.fillStyle = gray(0.67); x.beginPath(); x.arc(r.left - t.size * 0.6, r.top + t.size * 0.75, t.size * 0.16, 0, 7); x.fill(); }
       else if (t.type === 'image') {
@@ -199,7 +202,7 @@ export class VisualPage {
     const d = x.getImageData(0, 0, WIDTH, rows).data, q = new Uint8Array(WIDTH * rows);
     // Text needs few levels and stays crisp; photographs get a fixed fine pattern.
     for (let y = 0, i = 0; y < rows; y++) for (let k = 0; k < WIDTH; k++, i++) {
-      const v = d[i * 4] / 255; q[i] = photo[i] ? Math.max(0, Math.min(7, Math.round((d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) / 255 * 7 + BAYER[(y & 3) * 4 + (k & 3)] * 0.8))) * 15 / 7 + 0.5 | 0 : v < 0.03 ? 0 : v < 0.22 ? 1 : v < 0.42 ? 5 : v < 0.8 ? 10 : 15;
+      const v = d[i * 4] / 255; q[i] = v < 0.06 ? 0 : photo[i] ? Math.max(0, Math.min(7, Math.round((d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) / 255 * 7 + BAYER[(y & 3) * 4 + (k & 3)] * 0.8))) * 15 / 7 + 0.5 | 0 : v < 0.12 ? 0 : v < 0.22 ? 1 : v < 0.42 ? 5 : v < 0.8 ? 10 : 15;
     }
     for (let i = 0; i < CHUNK; i++) this.strips.set(chunk * CHUNK + i, encodeStrip(q, WIDTH, STRIP_ROWS, i * STRIP_ROWS * WIDTH));
     await new Promise(r => setTimeout(r)); // let a new scroll position in

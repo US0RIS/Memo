@@ -1,6 +1,6 @@
-# Web Browser 1.0.3: release report
+# Web Browser 1.0.4: release report
 
-Phone app 1.0.3 works with glasses app 1.0.0. New in 1.0.3: YouTube search, channel and video pages show their lists (videos do not play); ESPN headlines from its public feeds; white backgrounds and bright pictures are dimmed (can be turned off). New in 1.0.2, for Visual: stylesheets load when a short address leads to `www` (in Apple's web engine they hung and the page was drawn bare), one stuck stylesheet no longer blocks the rest, words waiting for a script to fade them in are shown, words over pictures get a dark ground, and menu and search buttons get their icon. Checked in Apple's web engine with the front pages of Apple, CNN, Stripe, Microsoft, Nike and GitHub. ESPN articles and Tesla refused the reader service; ESPN opened through the computer helper, Tesla refused that too. New in 1.0.1: New York Times headlines from its public feeds, and robot-check pages are reported as blocked on every route instead of shown as the page.
+Use phone app 1.0.4 with glasses app version 2 (with version 1 everything works, but there is no outline). New in 1.0.4: backgrounds are not drawn at all, and the glasses app (version 2) draws an outline around the window. New in 1.0.3: YouTube search, channel and video pages show their lists (videos do not play); ESPN headlines from its public feeds; white backgrounds and bright pictures are dimmed (can be turned off). New in 1.0.2, for Visual: stylesheets load when a short address leads to `www` (in Apple's web engine they hung and the page was drawn bare), one stuck stylesheet no longer blocks the rest, words waiting for a script to fade them in are shown, words over pictures get a dark ground, and menu and search buttons get their icon. Checked in Apple's web engine with the front pages of Apple, CNN, Stripe, Microsoft, Nike and GitHub. ESPN articles and Tesla refused the reader service; ESPN opened through the computer helper, Tesla refused that too. New in 1.0.1: New York Times headlines from its public feeds, and robot-check pages are reported as blocked on every route instead of shown as the page.
 
 Everything here was measured on a Mac. **Nothing has run on real glasses, an iPhone or a ring.**
 
@@ -65,7 +65,7 @@ Bytes for one 600 x 350 screen of real pages:
 
 So text is sent as text, and pictures as strips that the glasses keep. An unchanged page sends nothing.
 
-Glasses package 19.0 KB, static memory 5.1 KB, peak working memory 140 KB in Visual (native test host). Plugin Studio shows 18.5 KiB ROM and a 142.1 KiB peak.
+Glasses package 19.8 KB, static memory 5.1 KB, peak working memory 140 KB in Visual (native test host). Plugin Studio showed (glasses app version 1) 18.5 KiB ROM and a 142.1 KiB peak.
 
 The Studio check found two text faults, both fixed: phonetic letters the glasses font lacks left gaps and now become ordinary letters, and a separator left alone on a line is dropped.
 

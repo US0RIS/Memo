@@ -30,12 +30,13 @@
 #define MARGIN 20
 #define INDENT 24
 #define PANEL_X 60
+#define EDGE_ROUND 14      /* corners of the window's outline */
 #define NOTE_MS 2200U
 #define WHEEL_MS 60U
 #define KEY_STEP_MS 90U
 #define VIEW_MS 80U
 #define SILENT_MS 8000U
-enum { LEVEL_BLACK = 0, LEVEL_FILL = 1, LEVEL_LINE = 4, LEVEL_SECONDARY = 10, LEVEL_PRIMARY = 15 };
+enum { LEVEL_BLACK = 0, LEVEL_LINE = 4, LEVEL_SECONDARY = 10, LEVEL_PRIMARY = 15 };
 
 enum { DOWN_HELLO = 1, DOWN_PAGE, DOWN_BLOCK, DOWN_STRIP, DOWN_TARGETS, DOWN_STATUS, DOWN_PANEL, DOWN_ENTRY, DOWN_GO, DOWN_SETTINGS, DOWN_PING, DOWN_PICTURE, DOWN_SUGGEST };
 enum { UP_INFO = 1, UP_VIEW, UP_ACTION, UP_PONG, UP_TEXT, UP_INPUT };
@@ -215,31 +216,35 @@ static bool build_ui(browser_t *s)
     if (root == NULL) return false;
     s->ui->obj_clean(root);
     s->screen = make_box(s, root, 0, 0, w, h, LEVEL_BLACK, 0, 0);
-    s->focus = make_box(s, s->screen, 0, 0, 10, 10, LEVEL_FILL, LEVEL_PRIMARY, 8);
+    s->focus = make_box(s, s->screen, 0, 0, 10, 10, LEVEL_BLACK, LEVEL_PRIMARY, 8);
     for (uint32_t i = 0; i < LABELS; ++i) {
         if ((s->label[i] = make_label(s, s->screen, false, LEVEL_PRIMARY, GM_PLUGIN_LVGL_LABEL_WRAP)) == NULL) return false;
         s->ui->style_set(s->label[i], GM_PLUGIN_LVGL_STYLE_BG_COLOR, gm_plugin_lvgl_style_color(255), GM_PLUGIN_LVGL_SELECTOR_SELECTED);
         s->ui->style_set(s->label[i], GM_PLUGIN_LVGL_STYLE_TEXT_COLOR, gm_plugin_lvgl_style_color(0), GM_PLUGIN_LVGL_SELECTOR_SELECTED);
     }
-    s->bar = make_box(s, s->screen, w - 4, 0, 3, 20, LEVEL_LINE, 0, 0);
+    s->bar = make_box(s, s->screen, w - 9, 0, 3, 20, LEVEL_LINE, 0, 0);
     s->pointer = make_box(s, s->screen, 0, 0, 14, 14, LEVEL_BLACK, LEVEL_PRIMARY, 7);
     /* A list over the page: menu, tabs, bookmarks, choices of a form. */
     s->panel_box = make_box(s, root, PANEL_X, 0, w - 2 * PANEL_X, h, LEVEL_BLACK, LEVEL_LINE, 12);
     s->panel_title = make_label(s, s->panel_box, false, LEVEL_SECONDARY, GM_PLUGIN_LVGL_LABEL_DOT);
     s->panel_more = make_label(s, s->panel_box, false, LEVEL_SECONDARY, GM_PLUGIN_LVGL_LABEL_DOT);
-    s->panel_focus = make_box(s, s->panel_box, 0, 0, 10, 10, LEVEL_FILL, LEVEL_PRIMARY, 8);
+    s->panel_focus = make_box(s, s->panel_box, 0, 0, 10, 10, LEVEL_BLACK, LEVEL_PRIMARY, 8);
     for (uint32_t i = 0; i < ROWS; ++i) if ((s->panel_row[i] = make_label(s, s->panel_box, false, LEVEL_PRIMARY, GM_PLUGIN_LVGL_LABEL_DOT)) == NULL) return false;
     s->entry_box = make_box(s, root, 0, 0, w, h, LEVEL_BLACK, 0, 0);
     s->entry_title = make_label(s, s->entry_box, false, LEVEL_SECONDARY, GM_PLUGIN_LVGL_LABEL_DOT);
     s->entry_text = make_label(s, s->entry_box, true, LEVEL_PRIMARY, GM_PLUGIN_LVGL_LABEL_CLIP);
     s->entry_hint = make_label(s, s->entry_box, false, LEVEL_SECONDARY, GM_PLUGIN_LVGL_LABEL_DOT);
-    s->key_focus = make_box(s, s->entry_box, 0, 0, 10, 10, LEVEL_FILL, LEVEL_PRIMARY, 8);
+    s->key_focus = make_box(s, s->entry_box, 0, 0, 10, 10, LEVEL_BLACK, LEVEL_PRIMARY, 8);
     for (uint32_t i = 0; i < KEYS; ++i) if ((s->keys[i] = make_label(s, s->entry_box, false, LEVEL_PRIMARY, GM_PLUGIN_LVGL_LABEL_DOT)) == NULL) return false;
     s->message = make_box(s, root, 0, 0, w, h, LEVEL_BLACK, 0, 0);
     s->headline = make_label(s, s->message, true, LEVEL_PRIMARY, GM_PLUGIN_LVGL_LABEL_WRAP);
     s->body = make_label(s, s->message, false, LEVEL_SECONDARY, GM_PLUGIN_LVGL_LABEL_WRAP);
-    s->note = make_box(s, root, 0, h - line - 12, 200, line + 12, LEVEL_FILL, LEVEL_LINE, 8);
+    s->note = make_box(s, root, 0, h - line - 12, 200, line + 12, LEVEL_BLACK, LEVEL_LINE, 8);
     s->note_text = make_label(s, s->note, false, LEVEL_PRIMARY, GM_PLUGIN_LVGL_LABEL_DOT);
+    /* Black is see-through, so only this outline shows where the window is. It stays on top. */
+    obj_t *const edge = make_box(s, root, 0, 0, w, h, LEVEL_BLACK, LEVEL_SECONDARY, EDGE_ROUND);
+    if (edge == NULL) return false;
+    style(s, edge, GM_PLUGIN_LVGL_STYLE_BG_OPA, GM_PLUGIN_LVGL_OPA_TRANSPARENT);
     if (s->focus == NULL || s->bar == NULL || s->pointer == NULL || s->panel_title == NULL || s->panel_more == NULL || s->panel_focus == NULL || s->entry_title == NULL ||
         s->entry_text == NULL || s->entry_hint == NULL || s->key_focus == NULL || s->headline == NULL || s->body == NULL || s->note_text == NULL) return false;
     style(s, s->headline, GM_PLUGIN_LVGL_STYLE_TEXT_ALIGN, GM_PLUGIN_LVGL_TEXT_ALIGN_CENTER);
@@ -368,7 +373,7 @@ static void draw_text(browser_t *s)
     for (uint32_t i = 0; i < PICTURES; ++i) if (!shown[i]) show(s, s->image[i], false);
     show(s, s->focus, focused);
     show(s, s->bar, s->total > 1U);
-    if (s->total > 1U) place(s, s->bar, w - 4, (int32_t)portion(s->top, s->total, (uint32_t)(h - 24)), 3, 24);
+    if (s->total > 1U) place(s, s->bar, w - 9, 12 + (int32_t)portion(s->top, s->total, (uint32_t)(h - 48)), 3, 24);
 }
 
 /* ---- picture page --------------------------------------------------------- */
@@ -396,6 +401,23 @@ static void frame_rect(const gm_plugin_framebuffer_surface_t *f, int32_t x, int3
     }
 }
 
+/* The same outline as the LVGL one, for pages painted straight into the framebuffer. */
+static void window_edge(const gm_plugin_framebuffer_surface_t *f, int32_t w, int32_t h)
+{
+    const int32_t r = EDGE_ROUND, first = f->y, last = (int32_t)f->y + (int32_t)f->height;
+    for (int32_t y = first; y < last && y < h; ++y) {
+        const int32_t down = y < h - 1 - y ? y : h - 1 - y;
+        if (down < 2) for (int32_t x = r; x < w - r; ++x) dot(f, x, y, LEVEL_SECONDARY);
+        if (down >= r) { for (int32_t x = 0; x < 2; ++x) { dot(f, x, y, LEVEL_SECONDARY); dot(f, w - 1 - x, y, LEVEL_SECONDARY); } continue; }
+        for (int32_t x = 0; x < r; ++x) {
+            const int32_t a = 2 * (r - x) - 1, b = 2 * (r - down) - 1, d = a * a + b * b;
+            if (d < 4 * (r - 2) * (r - 2)) continue;
+            const uint8_t level = d <= 4 * r * r ? LEVEL_SECONDARY : LEVEL_BLACK;
+            dot(f, x, y, level); dot(f, w - 1 - x, y, level);
+        }
+    }
+}
+
 static bool draw_picture(browser_t *s, int32_t from, int32_t to)
 {
     const uint32_t w = s->display.width, h = s->display.height;
@@ -414,10 +436,11 @@ static bool draw_picture(browser_t *s, int32_t from, int32_t to)
             if (strip != NULL) copy_bytes(s, row, strip + line % STRIP_ROWS * (w / 2U), w / 2U);
             else for (uint32_t x = 0; x < w / 2U; ++x) row[x] = 0;
             if (s->total > h) { /* position */
-                const uint32_t at = portion(s->y, s->total - h, h - 24U);
-                if (y >= at && y < at + 24U) row[w / 2U - 2U] = LEVEL_LINE * 17U;
+                const uint32_t at = 12U + portion(s->y, s->total - h, h - 48U);
+                if (y >= at && y < at + 24U) row[w / 2U - 4U] = LEVEL_LINE * 17U;
             }
         }
+        window_edge(&f, (int32_t)w, (int32_t)h);
         if (s->picking && s->pick_span < s->targets) {
             const target_t *t = &s->target[s->pick_span];
             frame_rect(&f, t->x, (int32_t)t->y - (int32_t)s->y, t->w, t->h);

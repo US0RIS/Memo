@@ -31,13 +31,13 @@ test('press picks a link, the wheel moves between links, press opens and back le
 });
 test('a list page starts with the first choice outlined and every choice can be reached', async () => {
   const g = await on(), blocks = [{ kind: KIND.title, text: 'Links', spans: [] }, ...Array.from({ length: 40 }, (_, i) => link1(`Link number ${i}`, i))]; await page(g, blocks, { pick: true }); const seen = [];
-  for (let i = 0; i < 40; i++) { const [m] = actions(await g.button(1)); seen.push(m.value); const box = (await g.screen()).find(o => o.kind === 'box' && o.border && o.w > 500); assert.ok(box && box.y >= -2 && box.y + box.h <= 352, `choice ${i} is visible`); await g.wheel(); await g.tick(120); }
+  for (let i = 0; i < 40; i++) { const [m] = actions(await g.button(1)); seen.push(m.value); const box = (await g.screen()).find(o => o.kind === 'box' && o.border && o.w > 500 && o.w < 600); assert.ok(box && box.y >= -2 && box.y + box.h <= 352, `choice ${i} is visible`); await g.wheel(); await g.tick(120); }
   assert.deepEqual([...new Set(seen)], Array.from({ length: 40 }, (_, i) => i)); await g.message(P.goMessage(1, 0, 0)); await g.tick(); assert.equal(actions(await g.button(1))[0]?.value, 0, 'a jump keeps a choice highlighted'); await g.close();
 });
 test('picture pages show exactly the pixels that were sent, and the focus frame', async () => {
   const g = await on(), rows = 960, all = Uint8Array.from({ length: 600 * rows }, (_, i) => (i % 600 >> 5) + (i / 600 >> 4) & 15); await g.message(P.pageMessage(1, { mode: MODE.picture, total: rows }));
-  for (let i = 0; i < 14; i++) await g.message(P.stripMessage(1, i, encodeStrip(all, 600, 32, i * 32 * 600))); const same = async top => { await g.tick(); await g.tick(); const f = await g.frame(); let bad = 0; for (let y = 0; y < 350; y++) for (let x = 0; x < 594; x++) if (f[y * 600 + x] !== all[(y + top) * 600 + x]) bad++; return bad; };
-  assert.equal(await same(0), 0); await g.wheel(); const v = ups(await g.tick()).find(m => m.op === UP.view); assert.equal(v.top, 96); assert.equal(await same(96), 0);
+  for (let i = 0; i < 14; i++) await g.message(P.stripMessage(1, i, encodeStrip(all, 600, 32, i * 32 * 600))); const same = async top => { await g.tick(); await g.tick(); const f = await g.frame(); let bad = 0; for (let y = 14; y < 336; y++) for (let x = 2; x < 590; x++) if (f[y * 600 + x] !== all[(y + top) * 600 + x]) bad++; return bad; };
+  assert.equal(await same(0), 0); const edge = f => { for (const [x, y] of [[300, 0], [300, 349], [0, 175], [599, 175], [4, 4], [595, 345]]) assert.equal(f[y * 600 + x], 10, `outline at ${x},${y}`); for (const i of [0, 599, 349 * 600, 209999]) assert.equal(f[i], 0, 'round corner'); }; edge(await g.frame()); await g.wheel(); const v = ups(await g.tick()).find(m => m.op === UP.view); assert.equal(v.top, 96); assert.equal(await same(96), 0); edge(await g.frame());
   await g.message(P.targetsMessage(1, [{ link: 5, x: 100, y: 200, w: 80, h: 30 }])); await g.button(1); await g.tick(); assert.equal((await g.frame())[(200 - 96 - 3) * 600 + 140], 15); assert.deepEqual(actions(await g.button(1)).map(m => m.value), [5]);
   assert.ok((await g.counters()).heapPeak < 160000, 'memory'); await g.message(P.pageMessage(2, { mode: MODE.text, total: 1 })); await g.tick(); assert.ok((await g.frame()).every(v => v === 0), 'nothing of the picture stays behind text'); await g.command('X'); await g.close();
 });
@@ -166,7 +166,8 @@ test('YouTube lists are read from the page data, safely', async () => {
 test('bright pictures are turned down, dark ones are left alone', () => {
   const w = 60, h = 40, make = f => Float32Array.from({ length: w * h }, (_, i) => f(i % w, i / w | 0)), mean = a => a.reduce((s, x) => s + x, 0) / a.length, inside = (x, y) => x > 20 && x < 40 && y > 8 && y < 32;
   assert.equal(calmGray(make(() => 0.3), w, h), null);
-  const product = calmGray(make((x, y) => inside(x, y) ? 0.5 : 0.97), w, h); assert.ok(product[0] < 0.15); assert.ok(Math.abs(product[20 * w + 30] - 0.5) < 0.01);
+  const product = calmGray(make((x, y) => inside(x, y) ? 0.5 : 0.97), w, h); assert.equal(product[0], 0); assert.ok(Math.abs(product[20 * w + 30] - 0.5) < 0.01);
+  const small = calmGray(make((x, y) => x > 8 && x < 52 && y > 4 && y < 36 ? 0.1 : 0.97), w, h); assert.equal(small[0], 0, 'a white surround is left out of a dark picture too'); assert.equal(calmGray(make((x, y) => y < 12 ? 0.95 : 0.1), w, h), null, 'a sky stays');
   const writing = calmGray(make((x, y) => y % 6 === 3 && x > 5 && x < 55 ? 0.05 : 1), w, h); assert.ok(writing[0] < 0.05); assert.ok(writing[3 * w + 30] > 0.85);
   const photo = calmGray(make((x, y) => 0.6 + 0.3 * ((x * 7 + y * 13) % 10) / 10), w, h); assert.ok(mean(photo) < 0.5); assert.ok(Math.max(...photo) - Math.min(...photo) > 0.2);
 });

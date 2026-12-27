@@ -26,7 +26,7 @@ Some sites refuse the reader service: in our tests Reddit, Stack Overflow, DuckD
 
 YouTube's search, channel and video pages are shown as lists, read from the data in the page. Videos do not play. Its front page is empty for anyone signed out, so it offers a search instead.
 
-Bright pictures and white picture backgrounds are dimmed, because white is the brightest light on a see-through display. **Dim bright pictures** in Settings turns this off. The browser says so and offers the phone or your own computer. It does not try to get around refusals, logins, paywalls or certificate errors.
+Backgrounds are not drawn: black is see-through on the glasses, so the page floats inside a thin outline that shows where the window is. Plain white backgrounds of pictures are left out too, and other bright pictures are darkened. **Clear bright pictures** in Settings turns off the part about pictures. The browser says so and offers the phone or your own computer. It does not try to get around refusals, logins, paywalls or certificate errors.
 
 ## Your own computer (optional)
 
