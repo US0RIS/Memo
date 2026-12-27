@@ -1,0 +1,7 @@
+{
+  "id": "com.memomind.example.source-studio",
+  "name": "Source Studio",
+  "version": 1,
+  "abi_version": 256,
+  "provides": { "protocols": [ { "id": "gm.source-studio", "version": "1.0" } ] }
+}

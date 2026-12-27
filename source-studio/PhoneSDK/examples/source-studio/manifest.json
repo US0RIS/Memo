@@ -1,0 +1,20 @@
+{
+  "id": "com.memomind.example.source-studio",
+  "name": "Source Studio",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "bridgeVersion": "2.0",
+  "schemaVersion": 2,
+  "permissionPolicyVersion": 1,
+  "permissions": [
+    { "name": "device.messaging", "required": true, "reason": "Show widgets on the glasses and receive controls", "scope": { "channels": [19795, 19796] } },
+    { "name": "network", "required": true, "reason": "Load the data of your widgets and reach your AI provider" },
+    { "name": "storage", "required": false, "reason": "Remember your widgets and settings. Keys are never stored here" },
+    { "name": "device.events", "required": false, "reason": "Notice when the glasses disconnect", "scope": { "types": ["connection"] } },
+    { "name": "location.foreground", "required": false, "reason": "Only for widgets that you allow to use your location" }
+  ],
+  "deviceRequirements": {
+    "requiredPluginId": "com.memomind.example.source-studio",
+    "protocols": [ { "id": "gm.source-studio", "minVersion": "1.0" } ]
+  }
+}

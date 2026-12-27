@@ -1,0 +1,272 @@
+{
+ "definition": {
+  "spec": "source.widget/1",
+  "id": "aircraft",
+  "name": "Aircraft nearby",
+  "version": "1.0.0",
+  "author": "Source Studio",
+  "category": "travel",
+  "icon": "plane",
+  "description": "Planes around a place. Press one for its details.",
+  "service": {
+   "name": "adsb.lol",
+   "docs": "https://api.adsb.lol/docs"
+  },
+  "settings": [
+   {
+    "key": "place",
+    "label": "Place",
+    "type": "text",
+    "default": "Park City"
+   },
+   {
+    "key": "radius",
+    "label": "Radius",
+    "type": "choice",
+    "default": 50,
+    "options": [
+     {
+      "value": 25,
+      "label": "25 nautical miles"
+     },
+     {
+      "value": 50,
+      "label": "50 nautical miles"
+     },
+     {
+      "value": 100,
+      "label": "100 nautical miles"
+     }
+    ]
+   }
+  ],
+  "permissions": {
+   "hosts": [
+    "geocoding-api.open-meteo.com",
+    "api.adsb.lol"
+   ]
+  },
+  "sources": [
+   {
+    "id": "places",
+    "type": "http",
+    "url": "https://geocoding-api.open-meteo.com/v1/search",
+    "query": {
+     "name": "{{ settings.place }}",
+     "count": 1
+    },
+    "refresh": 0,
+    "cache": 604800,
+    "expect": [
+     "results.0.latitude"
+    ]
+   },
+   {
+    "id": "sky",
+    "type": "http",
+    "url": "https://api.adsb.lol/v2/point/{{ round(places.results[0].latitude, 3) }}/{{ round(places.results[0].longitude, 3) }}/{{ settings.radius }}",
+    "refresh": 15,
+    "expect": [
+     "ac"
+    ]
+   }
+  ],
+  "state": {
+   "pick": 0
+  },
+  "values": {
+   "flying": "sort(filter(sky.ac, item.alt_baro != 'ground' && item.alt_baro != null), item.dst)",
+   "one": "flying[min(state.pick, max(0, count(flying) - 1))]"
+  },
+  "views": [
+   {
+    "id": "near",
+    "title": "Nearby",
+    "body": {
+     "type": "table",
+     "items": "flying",
+     "limit": 7,
+     "empty": "No planes in this area",
+     "onPress": [
+      {
+       "do": "set",
+       "key": "pick",
+       "value": "index"
+      },
+      {
+       "do": "view",
+       "id": "one"
+      }
+     ],
+     "columns": [
+      {
+       "title": "{{ count(flying) }} planes",
+       "text": "{{ trim(item.flight) || item.r || 'Unknown' }}"
+      },
+      {
+       "title": "Type",
+       "text": "{{ item.t ?? '–' }}",
+       "width": 90,
+       "level": "secondary"
+      },
+      {
+       "title": "Feet",
+       "text": "{{ format(item.alt_baro) }}",
+       "width": 110,
+       "align": "end"
+      },
+      {
+       "title": "nm",
+       "text": "{{ fixed(item.dst, 1) }} {{ compass(item.dir) }}",
+       "width": 120,
+       "align": "end"
+      }
+     ]
+    }
+   },
+   {
+    "id": "one",
+    "title": "Plane",
+    "when": "count(flying) > 0",
+    "body": {
+     "type": "column",
+     "gap": 12,
+     "children": [
+      {
+       "type": "row",
+       "gap": 14,
+       "children": [
+        {
+         "type": "icon",
+         "name": "plane",
+         "size": "large"
+        },
+        {
+         "type": "column",
+         "gap": 0,
+         "children": [
+          {
+           "type": "text",
+           "text": "{{ trim(one.flight) || one.r || 'Unknown' }}",
+           "lines": 1,
+           "size": "large"
+          },
+          {
+           "type": "text",
+           "text": "{{ one.r ?? '' }} {{ one.t ?? '' }}",
+           "lines": 1,
+           "level": "secondary"
+          }
+         ],
+         "grow": 1
+        }
+       ]
+      },
+      {
+       "type": "divider"
+      },
+      {
+       "type": "row",
+       "gap": 14,
+       "children": [
+        {
+         "type": "value",
+         "value": "format(one.alt_baro)",
+         "label": "Altitude",
+         "unit": "ft",
+         "size": "large"
+        },
+        {
+         "type": "value",
+         "value": "round(one.gs)",
+         "label": "Speed",
+         "unit": "kn",
+         "size": "large"
+        }
+       ],
+       "justify": "between"
+      },
+      {
+       "type": "row",
+       "gap": 14,
+       "children": [
+        {
+         "type": "value",
+         "value": "fixed(one.dst, 1)",
+         "label": "Distance, to the {{ compass(one.dir) }}",
+         "unit": "nm"
+        },
+        {
+         "type": "value",
+         "value": "compass(one.track)",
+         "label": "Heading"
+        }
+       ],
+       "justify": "between"
+      }
+     ],
+     "grow": 1,
+     "justify": "between"
+    }
+   }
+  ]
+ },
+ "needs": [
+  "companion"
+ ],
+ "docs": "adsb.lol answers only through the companion. No key is needed.",
+ "fixtures": {
+  "sky": {
+   "ac": [
+    {
+     "flight": "DAL1234 ",
+     "r": "N123AB",
+     "t": "B738",
+     "alt_baro": 31000,
+     "gs": 452.1,
+     "dst": 6.4,
+     "dir": 40,
+     "track": 270,
+     "lat": 40.7,
+     "lon": -111.6
+    },
+    {
+     "flight": "SKW52K  ",
+     "r": "N123AB",
+     "t": "CRJ7",
+     "alt_baro": 12400,
+     "gs": 310,
+     "dst": 14.2,
+     "dir": 200,
+     "track": 340,
+     "lat": 40.7,
+     "lon": -111.6
+    },
+    {
+     "flight": "N512PC",
+     "r": "N123AB",
+     "t": "C172",
+     "alt_baro": 9200,
+     "gs": 101,
+     "dst": 3.1,
+     "dir": 120,
+     "track": 90,
+     "lat": 40.7,
+     "lon": -111.6
+    },
+    {
+     "flight": "UAL9",
+     "r": "N123AB",
+     "t": "A320",
+     "alt_baro": "ground",
+     "gs": 0,
+     "dst": 21,
+     "dir": 280,
+     "track": 0,
+     "lat": 40.7,
+     "lon": -111.6
+    }
+   ]
+  }
+ }
+}

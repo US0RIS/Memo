@@ -1,0 +1,179 @@
+{
+ "definition": {
+  "spec": "source.widget/1",
+  "id": "system-monitor",
+  "name": "Computer",
+  "version": "1.0.0",
+  "author": "Source Studio",
+  "category": "system",
+  "icon": "cpu",
+  "description": "Load, memory, storage and network of your computer.",
+  "permissions": {
+   "companion": [
+    "system"
+   ]
+  },
+  "sources": [
+   {
+    "id": "pc",
+    "type": "companion",
+    "feed": "system",
+    "refresh": 3
+   }
+  ],
+  "views": [
+   {
+    "id": "load",
+    "title": "Load",
+    "body": {
+     "type": "column",
+     "gap": 12,
+     "children": [
+      {
+       "type": "row",
+       "gap": 14,
+       "children": [
+        {
+         "type": "icon",
+         "name": "server",
+         "level": "secondary"
+        },
+        {
+         "type": "text",
+         "text": "{{ pc.name }}",
+         "lines": 1,
+         "grow": 1
+        },
+        {
+         "type": "text",
+         "text": "up {{ duration(pc.uptime * 1000) }}",
+         "lines": 1,
+         "level": "secondary"
+        }
+       ]
+      },
+      {
+       "type": "row",
+       "gap": 14,
+       "children": [
+        {
+         "type": "gauge",
+         "value": "pc.cpu.use ?? 0",
+         "text": "{{ round(pc.cpu.use ?? 0) }}%",
+         "label": "CPU",
+         "size": 150
+        },
+        {
+         "type": "gauge",
+         "value": "pc.memory.use",
+         "text": "{{ round(pc.memory.use) }}%",
+         "label": "Memory",
+         "size": 150
+        },
+        {
+         "type": "gauge",
+         "when": "pc.gpu != null",
+         "value": "pc.gpu.use",
+         "text": "{{ round(pc.gpu.use) }}%",
+         "label": "GPU",
+         "size": 150
+        }
+       ],
+       "justify": "between"
+      }
+     ],
+     "grow": 1,
+     "justify": "between"
+    }
+   },
+   {
+    "id": "details",
+    "title": "Details",
+    "body": {
+     "type": "column",
+     "gap": 12,
+     "children": [
+      {
+       "type": "progress",
+       "value": "pc.memory.use",
+       "label": "Memory {{ bytes(pc.memory.used) }} of {{ bytes(pc.memory.total) }}"
+      },
+      {
+       "type": "progress",
+       "value": "pc.disk.use",
+       "label": "Storage {{ bytes(pc.disk.free) }} free"
+      },
+      {
+       "type": "divider"
+      },
+      {
+       "type": "row",
+       "gap": 14,
+       "children": [
+        {
+         "type": "value",
+         "value": "bytes(pc.network.down)",
+         "label": "Download",
+         "unit": "/s",
+         "size": "large"
+        },
+        {
+         "type": "value",
+         "value": "bytes(pc.network.up)",
+         "label": "Upload",
+         "unit": "/s",
+         "size": "large"
+        }
+       ],
+       "justify": "between"
+      }
+     ],
+     "grow": 1,
+     "justify": "between"
+    }
+   }
+  ]
+ },
+ "needs": [
+  "companion"
+ ],
+ "docs": "",
+ "fixtures": {
+  "pc": {
+   "name": "Studio Mac",
+   "platform": "darwin",
+   "uptime": 302400,
+   "cpu": {
+    "use": 23.4,
+    "cores": 10,
+    "model": "Apple M5",
+    "load": [
+     2.1,
+     1.9,
+     1.7
+    ]
+   },
+   "memory": {
+    "total": 25769803776,
+    "used": 14173392076,
+    "use": 55
+   },
+   "disk": {
+    "total": 994662584320,
+    "free": 402653184000,
+    "use": 59.5
+   },
+   "network": {
+    "down": 1840000,
+    "up": 92000
+   },
+   "gpu": {
+    "name": "Apple M5",
+    "use": 41,
+    "memoryUsed": 2100000000,
+    "memoryTotal": null,
+    "temperature": null
+   }
+  }
+ }
+}

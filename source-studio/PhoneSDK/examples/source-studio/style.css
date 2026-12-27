@@ -1,0 +1,36 @@
+/* What is particular to Source Studio. Everything else comes from the shared components. */
+.glass { position: relative; background: #10130f; border-radius: var(--r20); padding: 12px; overflow: hidden; }
+.glass canvas { display: block; width: 100%; aspect-ratio: 600 / 350; }
+.glass.real { background: linear-gradient(#5d6a70, #39413f 55%, #6b6255); }
+.glass .badge { margin: 8px 0 -2px 2px; padding: 0; background: none; color: rgb(255 255 255 / 70%); }
+.badge { display: inline-block; padding: 2px 10px; border-radius: var(--round); background: var(--solid); color: var(--text-2); font-size: var(--small); font-weight: var(--medium); }
+.badge.good { background: var(--success-soft); color: #1d7a37; } .badge.warn { background: var(--warning-soft); color: #8a5a00; } .badge.bad { background: var(--danger-soft); color: var(--danger); }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.widget-icon { width: 40px !important; height: 40px !important; padding: 8px; border-radius: var(--r12); background: var(--solid); color: var(--text) !important; flex: none; }
+.main-text { flex: 1; min-width: 0; }
+.main-text b { display: block; font-weight: var(--regular); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.main-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.main-text.wrap b, .main-text.wrap small { white-space: normal; }
+.strip { display: flex; gap: 8px; overflow-x: auto; margin: 0 calc(var(--margin) * -1); padding: 0 var(--margin); scrollbar-width: none; }
+.strip::-webkit-scrollbar { display: none; }
+.chip { flex: none; min-height: 40px; padding: 0 16px; border-radius: var(--round); background: var(--card); color: var(--text-2); }
+.chip[aria-pressed=true] { background: var(--button); color: var(--on-button); }
+.steps { display: flex; flex-direction: column; }
+.step { display: flex; gap: 12px; padding: 8px 0; align-items: flex-start; }
+.step i { width: 20px; height: 20px; margin-top: 1px; color: var(--text-3); } .step.done i { color: var(--success); } .step.bad i { color: var(--warning); } .step.now i { color: var(--info); }
+.step span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .step small { white-space: normal; }
+.phases { display: flex; gap: 4px; } .phases span { flex: 1; height: 4px; border-radius: 2px; background: var(--solid); } .phases .on { background: var(--button); }
+.code { font: 12px/1.5 ui-monospace, Menlo, monospace !important; min-height: 46vh !important; white-space: pre; overflow: auto; tab-size: 1; width: 100%; padding: 12px; border: 0; border-radius: var(--r16); background: var(--card); color: var(--text); }
+.diff { font: 12px/1.5 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; } .diff del { color: var(--danger); text-decoration: none; display: block; } .diff ins { color: #1d7a37; text-decoration: none; display: block; }
+.message { padding: 12px 16px; border-radius: var(--r16); background: var(--card); overflow-wrap: anywhere; } .message.problem { background: var(--card); box-shadow: inset 3px 0 var(--warning); } .message.danger { box-shadow: inset 3px 0 var(--danger); }
+.message strong { display: block; }
+.home-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.danger-text { color: var(--danger); }
+.pad textarea { background: var(--solid) !important; }
+#notice { position: fixed; z-index: 8; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: min(440px, 100vw - 40px); padding: 10px 20px; border-radius: var(--round); background: var(--button); color: var(--on-button); text-align: center; }
+.nav h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav .side { width: 34px; }
+.tree { display: flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 8px 0 16px; }
+.tree span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree button { width: 40px; height: 44px; display: grid; place-items: center; } .tree button i { width: 18px; height: 18px; color: var(--text-2); } .tree button:disabled { opacity: .3; }
+.tools .eye { flex: none; width: 56px; padding: 0; display: grid; place-items: center; }

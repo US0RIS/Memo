@@ -1,0 +1,232 @@
+{
+ "spec": "source.widget/1",
+ "id": "dev-monitor",
+ "name": "Dev Monitor",
+ "version": "1.0.0",
+ "description": "GitHub CI runs, local LLM server status, and agent task completion.",
+ "category": "development",
+ "icon": "branch",
+ "service": {
+  "name": "GitHub + Companion",
+  "docs": "https://docs.github.com/en/rest"
+ },
+ "settings": [
+  {
+   "key": "owner",
+   "label": "GitHub owner",
+   "type": "text",
+   "default": "octocat"
+  },
+  {
+   "key": "repo",
+   "label": "GitHub repo",
+   "type": "text",
+   "default": "Hello-World"
+  }
+ ],
+ "credentials": [
+  {
+   "id": "github",
+   "label": "GitHub token",
+   "type": "bearer",
+   "help": "Read-only fine-grained token",
+   "url": "https://github.com/settings/personal-access-tokens",
+   "optional": true,
+   "hosts": [
+    "api.github.com"
+   ]
+  }
+ ],
+ "permissions": {
+  "hosts": [
+   "api.github.com"
+  ],
+  "companion": [
+   "ollama",
+   "agents"
+  ],
+  "notify": true
+ },
+ "sources": [
+  {
+   "id": "runs",
+   "type": "http",
+   "url": "https://api.github.com/repos/{{ settings.owner }}/{{ settings.repo }}/actions/runs",
+   "query": {
+    "per_page": "10"
+   },
+   "auth": "github",
+   "refresh": 300,
+   "expect": [
+    "workflow_runs.0.name"
+   ]
+  },
+  {
+   "id": "ollama",
+   "type": "companion",
+   "feed": "ollama",
+   "refresh": 5
+  },
+  {
+   "id": "agents",
+   "type": "companion",
+   "feed": "agents",
+   "refresh": 5
+  }
+ ],
+ "values": {
+  "active": "filter(runs.workflow_runs, item.status != 'completed')",
+  "latest": "runs.workflow_runs[0]"
+ },
+ "views": [
+  {
+   "id": "ci",
+   "title": "CI",
+   "body": {
+    "type": "column",
+    "gap": 10,
+    "justify": "between",
+    "grow": 1,
+    "children": [
+     {
+      "type": "heading",
+      "text": "{{ settings.owner }}/{{ settings.repo }}",
+      "level": "secondary"
+     },
+     {
+      "type": "value",
+      "value": "count(active)",
+      "unit": "active",
+      "label": "{{ count(active) == 0 ? 'No active runs' : 'CI runs in progress' }}",
+      "size": "huge"
+     },
+     {
+      "type": "table",
+      "items": "runs.workflow_runs",
+      "limit": 5,
+      "columns": [
+       {
+        "title": "Run",
+        "text": "{{ item.name }}"
+       },
+       {
+        "title": "Status",
+        "text": "{{ item.status }}",
+        "width": 130,
+        "align": "end"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "llm",
+   "title": "LLM",
+   "body": {
+    "type": "column",
+    "gap": 12,
+    "justify": "between",
+    "grow": 1,
+    "children": [
+     {
+      "type": "status",
+      "state": "ollama.online",
+      "text": "{{ ollama.online ? 'Ollama online' : 'Ollama offline' }}"
+     },
+     {
+      "type": "value",
+      "value": "ollama.latency",
+      "unit": "ms",
+      "label": "Latency",
+      "size": "large"
+     },
+     {
+      "type": "list",
+      "items": "ollama.running",
+      "limit": 4,
+      "each": {
+       "type": "row",
+       "gap": 8,
+       "children": [
+        {
+         "type": "icon",
+         "name": "cpu",
+         "level": "secondary"
+        },
+        {
+         "type": "text",
+         "text": "{{ item.name }}",
+         "level": "primary"
+        },
+        {
+         "type": "text",
+         "text": "{{ item.vram }}",
+         "level": "faint",
+         "align": "end"
+        }
+       ]
+      },
+      "empty": "Nothing loaded"
+     }
+    ]
+   }
+  },
+  {
+   "id": "agents",
+   "title": "Agents",
+   "body": {
+    "type": "column",
+    "gap": 10,
+    "justify": "between",
+    "grow": 1,
+    "children": [
+     {
+      "type": "value",
+      "value": "agents.working",
+      "unit": "working",
+      "label": "Development agents",
+      "size": "large"
+     },
+     {
+      "type": "list",
+      "items": "agents.agents",
+      "limit": 5,
+      "each": {
+       "type": "row",
+       "gap": 8,
+       "children": [
+        {
+         "type": "icon",
+         "name": "bot",
+         "level": "secondary"
+        },
+        {
+         "type": "text",
+         "text": "{{ item.name }} — {{ item.task }}",
+         "level": "primary"
+        },
+        {
+         "type": "text",
+         "text": "{{ item.state }}",
+         "level": "faint",
+         "align": "end"
+        }
+       ]
+      },
+      "empty": "No agents"
+     }
+    ]
+   }
+  }
+ ],
+ "actions": {},
+ "notify": [
+  {
+   "id": "agentdone",
+   "when": "agents.agents[0].state == 'done' && now - agents.agents[0].updated < 60000",
+   "title": "{{ agents.agents[0].name }} finished",
+   "text": "{{ agents.agents[0].task }}"
+  }
+ ]
+}

@@ -1,0 +1,225 @@
+{
+ "definition": {
+  "spec": "source.widget/1",
+  "id": "earthquakes",
+  "name": "Earthquakes",
+  "version": "1.0.0",
+  "author": "Source Studio",
+  "category": "other",
+  "icon": "chart",
+  "description": "Earthquakes of the last day, worldwide. An example of a widget around one open address.",
+  "service": {
+   "name": "USGS",
+   "docs": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php"
+  },
+  "settings": [
+   {
+    "key": "least",
+    "label": "Smallest magnitude",
+    "type": "choice",
+    "default": 4,
+    "options": [
+     2.5,
+     4,
+     5
+    ]
+   }
+  ],
+  "permissions": {
+   "hosts": [
+    "earthquake.usgs.gov"
+   ]
+  },
+  "sources": [
+   {
+    "id": "quakes",
+    "type": "http",
+    "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson",
+    "refresh": 600,
+    "expect": [
+     "features"
+    ]
+   }
+  ],
+  "values": {
+   "list": "filter(quakes.features, item.properties.mag >= settings.least)",
+   "top": "sort(quakes.features, item.properties.mag, 'desc')[0].properties"
+  },
+  "views": [
+   {
+    "id": "strongest",
+    "title": "Strongest",
+    "body": {
+     "type": "column",
+     "gap": 12,
+     "children": [
+      {
+       "type": "text",
+       "text": "Strongest today",
+       "lines": 1,
+       "level": "secondary"
+      },
+      {
+       "type": "value",
+       "value": "fixed(top.mag, 1)",
+       "label": "{{ top.place }}",
+       "size": "huge"
+      },
+      {
+       "type": "row",
+       "gap": 14,
+       "children": [
+        {
+         "type": "value",
+         "value": "count(quakes.features)",
+         "label": "Above 2.5"
+        },
+        {
+         "type": "value",
+         "value": "ago(top.time)",
+         "label": "Happened"
+        }
+       ],
+       "justify": "between"
+      }
+     ],
+     "grow": 1,
+     "justify": "between"
+    }
+   },
+   {
+    "id": "list",
+    "title": "Latest",
+    "body": {
+     "type": "column",
+     "gap": 12,
+     "children": [
+      {
+       "type": "select",
+       "label": "From magnitude",
+       "key": "least",
+       "options": [
+        2.5,
+        4,
+        5
+       ]
+      },
+      {
+       "type": "table",
+       "items": "list",
+       "limit": 6,
+       "empty": "None today",
+       "columns": [
+        {
+         "text": "{{ fixed(item.properties.mag, 1) }}",
+         "width": 60
+        },
+        {
+         "text": "{{ item.properties.place }}"
+        },
+        {
+         "text": "{{ ago(item.properties.time) }}",
+         "width": 120,
+         "align": "end",
+         "level": "secondary"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "needs": [],
+ "docs": "",
+ "fixtures": {
+  "quakes": {
+   "features": [
+    {
+     "properties": {
+      "mag": 3.03,
+      "place": "79 km S of La Parguera, Puerto Rico",
+      "time": 1798349857550
+     }
+    },
+    {
+     "properties": {
+      "mag": 4.5,
+      "place": "235 km WSW of Tual, Indonesia",
+      "time": 1798346996998
+     }
+    },
+    {
+     "properties": {
+      "mag": 2.48,
+      "place": "3 km ENE of San Ramon, CA",
+      "time": 1798344462610
+     }
+    },
+    {
+     "properties": {
+      "mag": 5.4,
+      "place": "124 km WNW of Ambon, Indonesia",
+      "time": 1798344188377
+     }
+    },
+    {
+     "properties": {
+      "mag": 4.7,
+      "place": "30 km SE of Camiña, Chile",
+      "time": 1798342102772
+     }
+    },
+    {
+     "properties": {
+      "mag": 2.8,
+      "place": "46 km WNW of Queets, Washington",
+      "time": 1798341724166
+     }
+    },
+    {
+     "properties": {
+      "mag": 5.1,
+      "place": "115 km E of Sarangani, Philippines",
+      "time": 1798338634799
+     }
+    },
+    {
+     "properties": {
+      "mag": 4.5,
+      "place": "147 km NNE of Lospalos, Timor Leste",
+      "time": 1798336765597
+     }
+    },
+    {
+     "properties": {
+      "mag": 4.4,
+      "place": "8 km W of Colbún, Chile",
+      "time": 1798332490903
+     }
+    },
+    {
+     "properties": {
+      "mag": 4.4,
+      "place": "40 km NNW of Dededo Village, Guam",
+      "time": 1798331340212
+     }
+    },
+    {
+     "properties": {
+      "mag": 2.53,
+      "place": "16 km NNE of Hatillo, Puerto Rico",
+      "time": 1798331091400
+     }
+    },
+    {
+     "properties": {
+      "mag": 2.6,
+      "place": "74 km W of Salamatof, Alaska",
+      "time": 1798325208217
+     }
+    }
+   ]
+  }
+ }
+}

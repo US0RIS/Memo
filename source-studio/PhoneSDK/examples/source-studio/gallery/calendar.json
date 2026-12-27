@@ -1,0 +1,152 @@
+{
+ "definition": {
+  "spec": "source.widget/1",
+  "id": "calendar",
+  "name": "Calendar",
+  "version": "1.0.0",
+  "author": "Source Studio",
+  "category": "time",
+  "icon": "calendar",
+  "description": "The next events of a Google calendar, with a countdown.",
+  "service": {
+   "name": "Google Calendar",
+   "docs": "https://support.google.com/calendar/answer/37648"
+  },
+  "settings": [
+   {
+    "key": "calendar",
+    "label": "Calendar address",
+    "type": "text",
+    "default": "en.usa#holiday@group.v.calendar.google.com/public",
+    "help": "The part between /ical/ and /basic.ics of the address in iCal format. The secret address of your own calendar opens it for anyone who has it"
+   }
+  ],
+  "permissions": {
+   "hosts": [
+    "calendar.google.com"
+   ]
+  },
+  "sources": [
+   {
+    "id": "cal",
+    "type": "http",
+    "url": "https://calendar.google.com/calendar/ical/{{ settings.calendar }}/basic.ics",
+    "format": "ics",
+    "refresh": 900
+   }
+  ],
+  "values": {
+   "coming": "filter(cal.events, item.end > now)",
+   "next": "coming[0]"
+  },
+  "views": [
+   {
+    "id": "next",
+    "title": "Next",
+    "body": {
+     "type": "column",
+     "gap": 12,
+     "children": [
+      {
+       "type": "text",
+       "text": "{{ next ? (next.start > now ? 'In ' + until(next.start) : 'Now') : 'No events' }}",
+       "lines": 1,
+       "level": "secondary"
+      },
+      {
+       "type": "text",
+       "text": "{{ next.title ?? 'Nothing planned' }}",
+       "lines": 3,
+       "size": "large"
+      },
+      {
+       "type": "row",
+       "gap": 14,
+       "children": [
+        {
+         "type": "icon",
+         "name": "clock",
+         "level": "secondary"
+        },
+        {
+         "type": "text",
+         "text": "{{ next.allDay ? date(next.start, 'dddd D MMMM') : date(next.start, 'ddd D MMM HH:mm') }}",
+         "lines": 1,
+         "grow": 1
+        }
+       ],
+       "when": "next != null"
+      },
+      {
+       "type": "row",
+       "gap": 14,
+       "children": [
+        {
+         "type": "icon",
+         "name": "map",
+         "level": "secondary"
+        },
+        {
+         "type": "text",
+         "text": "{{ next.location }}",
+         "lines": 2,
+         "grow": 1
+        }
+       ],
+       "when": "next.location"
+      }
+     ],
+     "grow": 1,
+     "justify": "center"
+    }
+   },
+   {
+    "id": "list",
+    "title": "Coming up",
+    "body": {
+     "type": "table",
+     "items": "coming",
+     "limit": 7,
+     "empty": "Nothing planned",
+     "columns": [
+      {
+       "title": "Event",
+       "text": "{{ item.title }}"
+      },
+      {
+       "title": "When",
+       "text": "{{ item.allDay ? date(item.start, 'ddd D MMM') : date(item.start, 'ddd HH:mm') }}",
+       "width": 160,
+       "align": "end",
+       "level": "secondary"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "needs": [
+  "companion"
+ ],
+ "docs": "Google calendars answer only through the companion.",
+ "fixtures": {
+  "cal": {
+   "events": [
+    {
+     "title": "Design review",
+     "start": 1798385400000,
+     "end": 1798389000000,
+     "allDay": false,
+     "location": "Room 4"
+    },
+    {
+     "title": "New Year",
+     "start": 1798780000000,
+     "end": 1798866400000,
+     "allDay": true,
+     "location": ""
+    }
+   ]
+  }
+ }
+}

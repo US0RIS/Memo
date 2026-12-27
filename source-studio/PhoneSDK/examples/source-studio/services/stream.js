@@ -1,0 +1,12 @@
+// Live sources: server-sent events and WebSockets. Reconnecting is the widget's job.
+import { KINDS, ServiceError, attachSecret, errorFor } from './request.js';
+export function sseParser(onEvent) { let buffer = '', data = [], event = 'message'; return chunk => { buffer += chunk; if (buffer.length > 1_000_000) throw new ServiceError('size', KINDS.size); for (let m; (m = /\r\n|\n|\r(?!$)/.exec(buffer));) { const line = buffer.slice(0, m.index); buffer = buffer.slice(m.index + m[0].length); if (!line) { if (data.length) onEvent(data.join('\n'), event); data = []; event = 'message'; } else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, '')); else if (line.startsWith('event:')) event = line.slice(6).trim(); } }; }
+export async function openSse(req, { credential, secret, message, end, fetch: go = (...a) => fetch(...a) }) {
+  const stop = new AbortController(), r = credential ? attachSecret(req, credential, secret) : req; let res; try { res = await go(r.url, { method: r.method, headers: { Accept: 'text/event-stream', ...r.headers }, body: r.body, signal: stop.signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' }); } catch { throw new ServiceError('network', KINDS.network); }
+  if (!res.ok) throw errorFor(res.status, res.headers.get('retry-after'), (await res.text()).slice(0, 300)); const feed = sseParser(message), reader = res.body.getReader(), decoder = new TextDecoder();
+  void (async () => { try { for (;;) { const { done, value } = await reader.read(); if (done) break; feed(decoder.decode(value, { stream: true })); } } catch { /* ended below */ } if (!stop.signal.aborted) end(); })(); return { close: () => stop.abort() };
+}
+// socket(url, headers) returns a WebSocket. Browsers cannot send headers with one; the glasses app's own socket can.
+export function openSocket(req, { credential, secret, message, end, hello, socket }) {
+  const r = credential ? attachSecret(req, credential, secret) : req; if (Object.keys(r.headers).length && !socket.headers) throw new ServiceError('config', 'This connection needs headers, which only work inside the MemoMind app'); const s = socket.open(r.url, r.headers); let closed = false; s.onopen = () => { if (hello) s.send(hello); }; s.onmessage = e => { if (typeof e.data === 'string' && e.data.length < 1_000_000) message(e.data); }; s.onclose = () => { if (!closed) { closed = true; end(); } }; s.onerror = () => {}; return { close() { closed = true; try { s.close(); } catch { /* already closed */ } } };
+}

@@ -1,0 +1,393 @@
+{
+ "definition": {
+  "spec": "source.widget/1",
+  "id": "developer-dashboard",
+  "name": "Developer dashboard",
+  "version": "1.0.0",
+  "author": "Source Studio",
+  "category": "development",
+  "icon": "code",
+  "description": "Workflow runs of your repositories, local AI and your coding agents, with a notice when an agent finishes.",
+  "service": {
+   "name": "GitHub, Ollama and local agents",
+   "docs": "https://docs.github.com/en/rest/actions/workflow-runs"
+  },
+  "settings": [
+   {
+    "key": "first",
+    "label": "Repository",
+    "type": "text",
+    "default": "ollama/ollama",
+    "help": "owner/name"
+   },
+   {
+    "key": "second",
+    "label": "Second repository",
+    "type": "text",
+    "default": "nodejs/node",
+    "help": "owner/name"
+   }
+  ],
+  "credentials": [
+   {
+    "id": "github",
+    "label": "GitHub token",
+    "type": "bearer",
+    "hosts": [
+     "api.github.com"
+    ],
+    "help": "A fine-grained token with read-only access to the repositories you want to see",
+    "url": "https://github.com/settings/personal-access-tokens",
+    "optional": true
+   }
+  ],
+  "permissions": {
+   "hosts": [
+    "api.github.com"
+   ],
+   "companion": [
+    "ollama",
+    "agents"
+   ],
+   "notify": true
+  },
+  "sources": [
+   {
+    "id": "first",
+    "type": "http",
+    "url": "https://api.github.com/repos/{{ settings.first }}/actions/runs",
+    "query": {
+     "per_page": 10
+    },
+    "auth": "github",
+    "refresh": 300,
+    "expect": [
+     "workflow_runs"
+    ]
+   },
+   {
+    "id": "second",
+    "type": "http",
+    "url": "https://api.github.com/repos/{{ settings.second }}/actions/runs",
+    "query": {
+     "per_page": 10
+    },
+    "auth": "github",
+    "refresh": 300,
+    "expect": [
+     "workflow_runs"
+    ]
+   },
+   {
+    "id": "ai",
+    "type": "companion",
+    "feed": "ollama",
+    "refresh": 10
+   },
+   {
+    "id": "crew",
+    "type": "companion",
+    "feed": "agents",
+    "refresh": 5
+   }
+  ],
+  "values": {
+   "all": "sort(concat(first.workflow_runs, second.workflow_runs), item.run_started_at, 'desc')",
+   "active": "filter(all, item.status != 'completed')",
+   "done": "find(crew.agents, item.state == 'done')"
+  },
+  "views": [
+   {
+    "id": "repos",
+    "title": "Repositories",
+    "body": {
+     "type": "column",
+     "gap": 14,
+     "children": [
+      {
+       "type": "card",
+       "children": [
+        {
+         "type": "text",
+         "text": "{{ settings.first }}",
+         "lines": 1
+        },
+        {
+         "type": "status",
+         "state": "first.workflow_runs[0].status != 'completed' ? 'running' : first.workflow_runs[0].conclusion == 'success' ? 'ok' : first.workflow_runs[0].conclusion == 'failure' ? 'error' : 'idle'",
+         "text": "{{ first.workflow_runs[0].display_title ?? 'No runs' }}"
+        },
+        {
+         "type": "text",
+         "text": "{{ count(first.workflow_runs, item.status != 'completed') }} active, last {{ ago(first.workflow_runs[0].run_started_at) }}",
+         "lines": 1,
+         "level": "secondary"
+        }
+       ]
+      },
+      {
+       "type": "card",
+       "children": [
+        {
+         "type": "text",
+         "text": "{{ settings.second }}",
+         "lines": 1
+        },
+        {
+         "type": "status",
+         "state": "second.workflow_runs[0].status != 'completed' ? 'running' : second.workflow_runs[0].conclusion == 'success' ? 'ok' : second.workflow_runs[0].conclusion == 'failure' ? 'error' : 'idle'",
+         "text": "{{ second.workflow_runs[0].display_title ?? 'No runs' }}"
+        },
+        {
+         "type": "text",
+         "text": "{{ count(second.workflow_runs, item.status != 'completed') }} active, last {{ ago(second.workflow_runs[0].run_started_at) }}",
+         "lines": 1,
+         "level": "secondary"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "ci",
+    "title": "CI",
+    "body": {
+     "type": "column",
+     "gap": 12,
+     "children": [
+      {
+       "type": "text",
+       "text": "{{ count(active) ? count(active) + ' runs in progress' : 'Nothing is running' }}",
+       "lines": 1,
+       "level": "secondary"
+      },
+      {
+       "type": "list",
+       "items": "count(active) ? active : all",
+       "limit": 6,
+       "gap": 6,
+       "each": {
+        "type": "row",
+        "gap": 14,
+        "children": [
+         {
+          "type": "status",
+          "state": "item.status != 'completed' ? 'running' : item.conclusion == 'success' ? 'ok' : item.conclusion == 'failure' ? 'error' : 'idle'",
+          "text": "{{ item.name }}",
+          "grow": 1
+         },
+         {
+          "type": "text",
+          "text": "{{ ago(item.run_started_at) }}",
+          "lines": 1,
+          "level": "secondary",
+          "width": 130,
+          "align": "end"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "id": "ai",
+    "title": "Local AI",
+    "body": {
+     "type": "column",
+     "gap": 12,
+     "children": [
+      {
+       "type": "row",
+       "gap": 14,
+       "children": [
+        {
+         "type": "status",
+         "state": "ai.online ? 'ok' : 'error'",
+         "text": "{{ ai.online ? 'Ollama ' + ai.version : 'Ollama is not running' }}",
+         "grow": 1
+        },
+        {
+         "type": "text",
+         "text": "{{ ai.latency }} ms",
+         "lines": 1,
+         "level": "secondary",
+         "when": "ai.online"
+        }
+       ]
+      },
+      {
+       "type": "list",
+       "items": "ai.running",
+       "limit": 3,
+       "gap": 10,
+       "empty": "{{ ai.online ? 'No model is loaded' : 'Start Ollama on your computer' }}",
+       "each": {
+        "type": "card",
+        "children": [
+         {
+          "type": "text",
+          "text": "{{ item.name }}",
+          "lines": 1,
+          "size": "large"
+         },
+         {
+          "type": "text",
+          "text": "{{ bytes(item.vram) }} on the GPU, {{ item.context ? format(item.context) + ' tokens' : '' }}",
+          "lines": 1,
+          "level": "secondary"
+         },
+         {
+          "type": "text",
+          "text": "Unloads in {{ until(item.until) }}",
+          "lines": 1,
+          "level": "secondary",
+          "when": "item.until > now"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "id": "agents",
+    "title": "Agents",
+    "body": {
+     "type": "list",
+     "items": "crew.agents",
+     "limit": 5,
+     "gap": 8,
+     "empty": "No agent has reported yet",
+     "each": {
+      "type": "row",
+      "gap": 14,
+      "children": [
+       {
+        "type": "status",
+        "state": "item.state == 'working' ? 'running' : item.state == 'done' ? 'ok' : item.state == 'failed' ? 'error' : 'idle'",
+        "text": "{{ item.name }}: {{ item.task || item.state }}",
+        "grow": 1
+       },
+       {
+        "type": "text",
+        "text": "{{ ago(item.updated) }}",
+        "lines": 1,
+        "level": "secondary",
+        "width": 120,
+        "align": "end"
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "notify": [
+   {
+    "id": "finished",
+    "when": "done != null && now - done.updated < 60000",
+    "title": "{{ done.name }} has finished",
+    "text": "{{ done.task }}",
+    "every": 60
+   }
+  ]
+ },
+ "needs": [
+  "companion"
+ ],
+ "docs": "Agents report with: source-companion agent \"Name\" done \"What was finished\"",
+ "fixtures": {
+  "first": {
+   "workflow_runs": [
+    {
+     "name": "test",
+     "display_title": "Fix scheduler race",
+     "status": "in_progress",
+     "conclusion": null,
+     "head_branch": "main",
+     "created_at": "2026-12-27T13:57:00.000Z",
+     "run_started_at": "2026-12-27T13:57:00.000Z"
+    },
+    {
+     "name": "release",
+     "display_title": "v0.40.3",
+     "status": "completed",
+     "conclusion": "success",
+     "head_branch": "main",
+     "created_at": "2026-12-27T13:05:00.000Z",
+     "run_started_at": "2026-12-27T13:05:00.000Z"
+    },
+    {
+     "name": "test",
+     "display_title": "Add model",
+     "status": "completed",
+     "conclusion": "failure",
+     "head_branch": "main",
+     "created_at": "2026-12-27T11:50:00.000Z",
+     "run_started_at": "2026-12-27T11:50:00.000Z"
+    }
+   ]
+  },
+  "second": {
+   "workflow_runs": [
+    {
+     "name": "ci",
+     "display_title": "deps: update",
+     "status": "completed",
+     "conclusion": "success",
+     "head_branch": "main",
+     "created_at": "2026-12-27T13:40:00.000Z",
+     "run_started_at": "2026-12-27T13:40:00.000Z"
+    }
+   ]
+  },
+  "ai": {
+   "online": true,
+   "version": "0.40.22",
+   "latency": 4,
+   "running": [
+    {
+     "name": "qwen3:8b",
+     "size": 6200000000,
+     "vram": 6200000000,
+     "context": 16384,
+     "until": 1798380280000
+    }
+   ],
+   "models": [
+    {
+     "name": "qwen3:8b",
+     "size": 5200000000,
+     "parameters": "8.2B",
+     "quantization": "Q4_K_M"
+    },
+    {
+     "name": "qwen3.5:0.8b",
+     "size": 1000000000,
+     "parameters": "873M",
+     "quantization": "Q8_0"
+    }
+   ]
+  },
+  "crew": {
+   "agents": [
+    {
+     "id": "claude-code",
+     "name": "Claude Code",
+     "state": "done",
+     "task": "Fixed the login test",
+     "updated": 1798379980000
+    },
+    {
+     "id": "codex",
+     "name": "Codex",
+     "state": "working",
+     "task": "Refactoring",
+     "updated": 1798379910000
+    }
+   ],
+   "working": 1
+  }
+ }
+}

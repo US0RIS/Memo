@@ -1,0 +1,3128 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "source.widget-1.schema.json",
+ "title": "Source Studio widget",
+ "type": "object",
+ "properties": {
+  "spec": {
+   "const": "source.widget/1"
+  },
+  "id": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9-]{1,47}$"
+  },
+  "name": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 40
+  },
+  "description": {
+   "type": "string",
+   "maxLength": 300
+  },
+  "author": {
+   "type": "string",
+   "maxLength": 80
+  },
+  "version": {
+   "type": "string",
+   "pattern": "^\\d+\\.\\d+\\.\\d+$"
+  },
+  "runtime": {
+   "type": "string",
+   "pattern": "^1\\.\\d+$"
+  },
+  "category": {
+   "enum": [
+    "weather",
+    "development",
+    "home",
+    "travel",
+    "news",
+    "time",
+    "health",
+    "finance",
+    "media",
+    "system",
+    "other"
+   ]
+  },
+  "icon": {
+   "enum": [
+    "dot",
+    "sun",
+    "moon",
+    "cloud",
+    "partly",
+    "rain",
+    "snow",
+    "storm",
+    "fog",
+    "wind",
+    "drop",
+    "thermometer",
+    "plane",
+    "car",
+    "train",
+    "walk",
+    "map",
+    "compass",
+    "branch",
+    "commit",
+    "pull",
+    "issue",
+    "bug",
+    "code",
+    "bot",
+    "server",
+    "cpu",
+    "memory",
+    "disk",
+    "network",
+    "battery",
+    "home",
+    "light",
+    "lock",
+    "unlock",
+    "door",
+    "fan",
+    "plug",
+    "play",
+    "pause",
+    "stop",
+    "refresh",
+    "list",
+    "chart",
+    "star",
+    "heart",
+    "bell",
+    "mail",
+    "chat",
+    "user",
+    "music",
+    "money",
+    "up",
+    "down",
+    "left",
+    "right",
+    "globe",
+    "news",
+    "calendar",
+    "clock",
+    "check",
+    "close",
+    "alert",
+    "info",
+    "settings",
+    "grid",
+    "offline",
+    "key",
+    "camera",
+    "package"
+   ]
+  },
+  "service": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "maxLength": 300
+    },
+    "docs": {
+     "type": "string",
+     "maxLength": 300
+    },
+    "terms": {
+     "type": "string",
+     "maxLength": 300
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "settings": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "key": {
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z0-9_]{0,31}$"
+     },
+     "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+     },
+     "type": {
+      "enum": [
+       "text",
+       "number",
+       "toggle",
+       "choice"
+      ]
+     },
+     "default": {},
+     "options": {
+      "$ref": "#/$defs/options"
+     },
+     "min": {
+      "type": "number"
+     },
+     "max": {
+      "type": "number"
+     },
+     "help": {
+      "type": "string",
+      "maxLength": 200
+     }
+    },
+    "required": [
+     "key",
+     "label",
+     "type"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 16
+  },
+  "credentials": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z0-9_]{0,31}$"
+     },
+     "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+     },
+     "type": {
+      "enum": [
+       "bearer",
+       "header",
+       "query",
+       "basic",
+       "oauth2"
+      ]
+     },
+     "name": {
+      "type": "string",
+      "pattern": "^[\\w-]{1,60}$"
+     },
+     "prefix": {
+      "type": "string"
+     },
+     "hosts": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1
+     },
+     "help": {
+      "type": "string",
+      "maxLength": 400
+     },
+     "url": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "optional": {
+      "type": "boolean"
+     },
+     "oauth": {
+      "type": "object"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "type",
+     "hosts"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 6,
+   "description": "What the widget needs. Never the key itself"
+  },
+  "permissions": {
+   "type": "object",
+   "properties": {
+    "hosts": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "write": {
+     "type": "boolean"
+    },
+    "localNetwork": {
+     "type": "boolean"
+    },
+    "notify": {
+     "type": "boolean"
+    },
+    "location": {
+     "type": "boolean"
+    },
+    "companion": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "system",
+       "agents",
+       "ollama",
+       "webhook"
+      ]
+     }
+    },
+    "process": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 59
+     }
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "sources": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z0-9_]{0,31}$"
+     },
+     "type": {
+      "enum": [
+       "http",
+       "graphql",
+       "sse",
+       "websocket",
+       "companion",
+       "webhook"
+      ]
+     },
+     "about": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string",
+      "pattern": "^(https?|wss?)://[^/{@]+"
+     },
+     "method": {
+      "enum": [
+       "GET",
+       "POST"
+      ]
+     },
+     "query": {
+      "type": "object",
+      "maxProperties": 24,
+      "additionalProperties": {
+       "type": [
+        "string",
+        "number",
+        "boolean"
+       ]
+      }
+     },
+     "headers": {
+      "type": "object",
+      "maxProperties": 24,
+      "additionalProperties": {
+       "type": [
+        "string",
+        "number",
+        "boolean"
+       ]
+      }
+     },
+     "body": {},
+     "graphql": {
+      "type": "string"
+     },
+     "variables": {},
+     "auth": {
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z0-9_]{0,31}$"
+     },
+     "format": {
+      "enum": [
+       "json",
+       "xml",
+       "rss",
+       "csv",
+       "ics",
+       "text"
+      ]
+     },
+     "refresh": {
+      "anyOf": [
+       {
+        "const": 0
+       },
+       {
+        "type": "number",
+        "minimum": 2
+       }
+      ]
+     },
+     "cache": {
+      "type": "number",
+      "minimum": 0
+     },
+     "select": {
+      "type": "string"
+     },
+     "expect": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "when": {
+      "type": "string"
+     },
+     "feed": {
+      "enum": [
+       "system",
+       "agents",
+       "ollama",
+       "webhook"
+      ]
+     },
+     "params": {},
+     "keep": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 200
+     }
+    },
+    "required": [
+     "id",
+     "type"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 8
+  },
+  "state": {
+   "type": "object",
+   "additionalProperties": {
+    "type": [
+     "string",
+     "number",
+     "boolean",
+     "null"
+    ]
+   }
+  },
+  "values": {
+   "type": "object",
+   "maxProperties": 40,
+   "additionalProperties": {
+    "type": "string"
+   }
+  },
+  "views": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z0-9_]{0,31}$"
+     },
+     "title": {
+      "type": "string"
+     },
+     "when": {
+      "type": [
+       "string",
+       "boolean"
+      ]
+     },
+     "body": {
+      "$ref": "#/$defs/node"
+     }
+    },
+    "required": [
+     "id",
+     "body"
+    ],
+    "additionalProperties": false
+   },
+   "minItems": 1,
+   "maxItems": 8
+  },
+  "actions": {
+   "type": "object",
+   "maxProperties": 24,
+   "additionalProperties": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/step"
+     },
+     {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/step"
+      },
+      "maxItems": 6
+     }
+    ]
+   }
+  },
+  "notify": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z0-9_]{0,31}$"
+     },
+     "when": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "every": {
+      "type": "number",
+      "minimum": 60
+     }
+    },
+    "required": [
+     "id",
+     "when",
+     "title"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 8
+  }
+ },
+ "required": [
+  "spec",
+  "id",
+  "name",
+  "version",
+  "views"
+ ],
+ "additionalProperties": false,
+ "$defs": {
+  "options": {
+   "type": "array",
+   "items": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "number"
+     },
+     {
+      "type": "boolean"
+     },
+     {
+      "type": "object",
+      "properties": {
+       "value": {},
+       "label": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "value",
+       "label"
+      ],
+      "additionalProperties": false
+     }
+    ]
+   },
+   "minItems": 1,
+   "maxItems": 24
+  },
+  "column": {
+   "type": "object",
+   "properties": {
+    "title": {
+     "anyOf": [
+      {
+       "type": "string",
+       "maxLength": 1500
+      },
+      {
+       "type": "number"
+      }
+     ],
+     "description": "Text, may contain {{ expressions }}"
+    },
+    "text": {
+     "anyOf": [
+      {
+       "type": "string",
+       "maxLength": 1500
+      },
+      {
+       "type": "number"
+      }
+     ],
+     "description": "Text, may contain {{ expressions }}"
+    },
+    "width": {
+     "anyOf": [
+      {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "maximum": 600
+      },
+      {
+       "type": "string",
+       "pattern": "^\\d{1,3}%$"
+      }
+     ]
+    },
+    "align": {
+     "enum": [
+      "start",
+      "center",
+      "end"
+     ]
+    },
+    "level": {
+     "enum": [
+      "primary",
+      "secondary",
+      "faint"
+     ]
+    }
+   },
+   "required": [
+    "text"
+   ],
+   "additionalProperties": false
+  },
+  "step": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "do": {
+       "const": "set"
+      },
+      "key": {
+       "type": "string",
+       "pattern": "^[a-z][a-zA-Z0-9_]{0,31}$"
+      },
+      "value": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      }
+     },
+     "required": [
+      "do",
+      "key",
+      "value"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "do": {
+       "const": "toggle"
+      },
+      "key": {
+       "type": "string",
+       "pattern": "^[a-z][a-zA-Z0-9_]{0,31}$"
+      }
+     },
+     "required": [
+      "do",
+      "key"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "do": {
+       "const": "cycle"
+      },
+      "key": {
+       "type": "string",
+       "pattern": "^[a-z][a-zA-Z0-9_]{0,31}$"
+      },
+      "options": {
+       "$ref": "#/$defs/options"
+      }
+     },
+     "required": [
+      "do",
+      "key",
+      "options"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "do": {
+       "const": "refresh"
+      },
+      "sources": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-zA-Z0-9_]{0,31}$"
+       }
+      }
+     },
+     "required": [
+      "do"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "do": {
+       "const": "view"
+      },
+      "id": {
+       "type": "string",
+       "pattern": "^[a-z][a-zA-Z0-9_]{0,31}$"
+      }
+     },
+     "required": [
+      "do",
+      "id"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "do": {
+       "const": "request"
+      },
+      "label": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 1500
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "description": "Text, may contain {{ expressions }}"
+      },
+      "method": {
+       "enum": [
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "GET"
+       ]
+      },
+      "url": {
+       "type": "string",
+       "pattern": "^(https?|wss?)://[^/{@]+"
+      },
+      "query": {
+       "type": "object",
+       "maxProperties": 24,
+       "additionalProperties": {
+        "type": [
+         "string",
+         "number",
+         "boolean"
+        ]
+       }
+      },
+      "headers": {
+       "type": "object",
+       "maxProperties": 24,
+       "additionalProperties": {
+        "type": [
+         "string",
+         "number",
+         "boolean"
+        ]
+       }
+      },
+      "body": {},
+      "auth": {
+       "type": "string",
+       "pattern": "^[a-z][a-zA-Z0-9_]{0,31}$"
+      },
+      "impact": {
+       "enum": [
+        "normal",
+        "high"
+       ]
+      },
+      "then": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-zA-Z0-9_]{0,31}$"
+       }
+      }
+     },
+     "required": [
+      "do",
+      "label",
+      "url"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "do": {
+       "const": "process"
+      },
+      "label": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 1500
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "description": "Text, may contain {{ expressions }}"
+      },
+      "name": {
+       "type": "string",
+       "pattern": "^[\\w-]{1,40}$"
+      },
+      "impact": {
+       "enum": [
+        "normal",
+        "high"
+       ]
+      },
+      "then": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-zA-Z0-9_]{0,31}$"
+       }
+      }
+     },
+     "required": [
+      "do",
+      "label",
+      "name"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "action": {
+   "anyOf": [
+    {
+     "type": "string",
+     "description": "Name of an action"
+    },
+    {
+     "$ref": "#/$defs/step"
+    },
+    {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "$ref": "#/$defs/step"
+       }
+      ]
+     },
+     "maxItems": 6
+    }
+   ]
+  },
+  "node": {
+   "oneOf": [
+    {
+     "description": "children below each other",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "column"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "gap": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "pad": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "align": {
+       "enum": [
+        "start",
+        "center",
+        "end",
+        "stretch"
+       ]
+      },
+      "justify": {
+       "enum": [
+        "start",
+        "center",
+        "end",
+        "between"
+       ]
+      },
+      "children": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/node"
+       }
+      },
+      "onPress": {
+       "$ref": "#/$defs/action"
+      }
+     },
+     "required": [
+      "type",
+      "children"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "description": "children side by side",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "row"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "gap": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "pad": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "align": {
+       "enum": [
+        "start",
+        "center",
+        "end",
+        "stretch"
+       ]
+      },
+      "justify": {
+       "enum": [
+        "start",
+        "center",
+        "end",
+        "between"
+       ]
+      },
+      "children": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/node"
+       }
+      },
+      "onPress": {
+       "$ref": "#/$defs/action"
+      }
+     },
+     "required": [
+      "type",
+      "children"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "description": "children on top of each other",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "overlay"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "gap": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "pad": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "align": {
+       "enum": [
+        "start",
+        "center",
+        "end",
+        "stretch"
+       ]
+      },
+      "justify": {
+       "enum": [
+        "start",
+        "center",
+        "end",
+        "between"
+       ]
+      },
+      "children": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/node"
+       }
+      }
+     },
+     "required": [
+      "type",
+      "children"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "description": "outlined group, children below each other",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "card"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "gap": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "pad": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "align": {
+       "enum": [
+        "start",
+        "center",
+        "end",
+        "stretch"
+       ]
+      },
+      "justify": {
+       "enum": [
+        "start",
+        "center",
+        "end",
+        "between"
+       ]
+      },
+      "children": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/node"
+       }
+      },
+      "onPress": {
+       "$ref": "#/$defs/action"
+      },
+      "direction": {
+       "enum": [
+        "column",
+        "row"
+       ]
+      }
+     },
+     "required": [
+      "type",
+      "children"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "description": "wrapped text",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "text"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "text": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 1500
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "description": "Text, may contain {{ expressions }}"
+      },
+      "size": {
+       "enum": [
+        "normal",
+        "large"
+       ]
+      },
+      "level": {
+       "enum": [
+        "primary",
+        "secondary",
+        "faint"
+       ]
+      },
+      "align": {
+       "enum": [
+        "start",
+        "center",
+        "end"
+       ]
+      },
+      "lines": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      }
+     },
+     "required": [
+      "type",
+      "text"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "description": "one line of large text",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "heading"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "text": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 1500
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "description": "Text, may contain {{ expressions }}"
+      },
+      "level": {
+       "enum": [
+        "primary",
+        "secondary",
+        "faint"
+       ]
+      },
+      "align": {
+       "enum": [
+        "start",
+        "center",
+        "end"
+       ]
+      }
+     },
+     "required": [
+      "type",
+      "text"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "description": "a big number with an optional unit and label; size huge draws large digits",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "value"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "value": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      },
+      "unit": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 1500
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "description": "Text, may contain {{ expressions }}"
+      },
+      "label": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 1500
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "description": "Text, may contain {{ expressions }}"
+      },
+      "size": {
+       "enum": [
+        "normal",
+        "large",
+        "huge"
+       ]
+      },
+      "level": {
+       "enum": [
+        "primary",
+        "secondary",
+        "faint"
+       ]
+      },
+      "align": {
+       "enum": [
+        "start",
+        "center",
+        "end"
+       ]
+      }
+     },
+     "required": [
+      "type",
+      "value"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "description": "a line icon by name",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "icon"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "name": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 1500
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "description": "Text, may contain {{ expressions }}"
+      },
+      "size": {
+       "enum": [
+        "normal",
+        "large"
+       ]
+      },
+      "level": {
+       "enum": [
+        "primary",
+        "secondary",
+        "faint"
+       ]
+      }
+     },
+     "required": [
+      "type",
+      "name"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "description": "a picture from a permitted host, shown in green shades",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "image"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "url": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 1500
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "description": "Text, may contain {{ expressions }}"
+      }
+     },
+     "required": [
+      "type",
+      "height",
+      "url"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "description": "a bar from min to max",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "progress"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "value": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      },
+      "min": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      },
+      "max": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      },
+      "label": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 1500
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "description": "Text, may contain {{ expressions }}"
+      }
+     },
+     "required": [
+      "type",
+      "value"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "description": "a round gauge with the value in the middle",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "gauge"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "value": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      },
+      "min": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      },
+      "max": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      },
+      "text": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 1500
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "description": "Text, may contain {{ expressions }}"
+      },
+      "label": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 1500
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "description": "Text, may contain {{ expressions }}"
+      },
+      "size": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      }
+     },
+     "required": [
+      "type",
+      "value"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "description": "a small line without labels",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "sparkline"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "values": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      }
+     },
+     "required": [
+      "type",
+      "values"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "description": "a line chart with the highest and lowest value and labels below",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "line"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "values": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      },
+      "labels": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      },
+      "min": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      },
+      "max": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      },
+      "unit": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 1500
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "description": "Text, may contain {{ expressions }}"
+      },
+      "marker": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      }
+     },
+     "required": [
+      "type",
+      "values"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "description": "a bar chart with labels below, up to 32 bars",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "bars"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "values": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      },
+      "labels": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      },
+      "min": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      },
+      "max": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      },
+      "unit": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 1500
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "description": "Text, may contain {{ expressions }}"
+      },
+      "marker": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      }
+     },
+     "required": [
+      "type",
+      "values"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "description": "rows with columns; column.text uses item",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "table"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      },
+      "columns": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/column"
+       },
+       "minItems": 1,
+       "maxItems": 6
+      },
+      "limit": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "empty": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 1500
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "description": "Text, may contain {{ expressions }}"
+      },
+      "onPress": {
+       "$ref": "#/$defs/action"
+      }
+     },
+     "required": [
+      "type",
+      "items",
+      "columns"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "description": "repeats the node `each` for every item; use item and index inside",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "list"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      },
+      "each": {
+       "$ref": "#/$defs/node"
+      },
+      "limit": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "empty": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 1500
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "description": "Text, may contain {{ expressions }}"
+      },
+      "gap": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "direction": {
+       "enum": [
+        "column",
+        "row"
+       ]
+      }
+     },
+     "required": [
+      "type",
+      "items",
+      "each"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "description": "a thin line",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "divider"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      }
+     },
+     "required": [
+      "type"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "description": "empty space that grows",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "spacer"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "size": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      }
+     },
+     "required": [
+      "type"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "description": "pressable with the ring",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "button"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "text": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 1500
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "description": "Text, may contain {{ expressions }}"
+      },
+      "icon": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 1500
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "description": "Text, may contain {{ expressions }}"
+      },
+      "onPress": {
+       "$ref": "#/$defs/action"
+      }
+     },
+     "required": [
+      "type",
+      "text",
+      "onPress"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "description": "on/off switch",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "toggle"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "text": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 1500
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "description": "Text, may contain {{ expressions }}"
+      },
+      "value": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      },
+      "onPress": {
+       "$ref": "#/$defs/action"
+      }
+     },
+     "required": [
+      "type",
+      "text",
+      "value",
+      "onPress"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "description": "shows one of several choices; each press goes to the next",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "select"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "label": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 1500
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "description": "Text, may contain {{ expressions }}"
+      },
+      "key": {
+       "type": "string",
+       "pattern": "^[a-z][a-zA-Z0-9_]{0,31}$"
+      },
+      "options": {
+       "$ref": "#/$defs/options"
+      }
+     },
+     "required": [
+      "type",
+      "key",
+      "options"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "description": "icon and text for a state",
+     "type": "object",
+     "properties": {
+      "type": {
+       "const": "status"
+      },
+      "when": {
+       "type": [
+        "string",
+        "boolean"
+       ],
+       "description": "A condition"
+      },
+      "grow": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 600
+      },
+      "width": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "height": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 600
+        },
+        {
+         "type": "string",
+         "pattern": "^\\d{1,3}%$"
+        }
+       ]
+      },
+      "state": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string",
+           "boolean"
+          ]
+         }
+        }
+       ],
+       "description": "An expression, a text with {{ }}, or a plain value"
+      },
+      "text": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 1500
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "description": "Text, may contain {{ expressions }}"
+      }
+     },
+     "required": [
+      "type",
+      "state",
+      "text"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  }
+ }
+}

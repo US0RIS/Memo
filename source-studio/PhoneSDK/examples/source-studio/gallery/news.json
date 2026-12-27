@@ -1,0 +1,151 @@
+{
+ "definition": {
+  "spec": "source.widget/1",
+  "id": "news",
+  "name": "News",
+  "version": "1.0.0",
+  "author": "Source Studio",
+  "category": "news",
+  "icon": "news",
+  "description": "Headlines of the BBC. Press one to read its summary.",
+  "service": {
+   "name": "BBC News feeds",
+   "docs": "https://www.bbc.co.uk/news/10628494",
+   "terms": "https://www.bbc.co.uk/usingthebbc/terms/"
+  },
+  "settings": [
+   {
+    "key": "section",
+    "label": "Section",
+    "type": "choice",
+    "default": "world",
+    "options": [
+     {
+      "value": "world",
+      "label": "World"
+     },
+     {
+      "value": "technology",
+      "label": "Technology"
+     },
+     {
+      "value": "science_and_environment",
+      "label": "Science"
+     },
+     {
+      "value": "business",
+      "label": "Business"
+     }
+    ]
+   }
+  ],
+  "permissions": {
+   "hosts": [
+    "feeds.bbci.co.uk"
+   ]
+  },
+  "sources": [
+   {
+    "id": "feed",
+    "type": "http",
+    "url": "https://feeds.bbci.co.uk/news/{{ settings.section }}/rss.xml",
+    "format": "rss",
+    "refresh": 900,
+    "expect": [
+     "items.0.title"
+    ]
+   }
+  ],
+  "state": {
+   "pick": 0
+  },
+  "values": {
+   "story": "feed.items[state.pick] ?? feed.items[0]"
+  },
+  "views": [
+   {
+    "id": "headlines",
+    "title": "Headlines",
+    "body": {
+     "type": "list",
+     "items": "feed.items",
+     "limit": 12,
+     "gap": 6,
+     "each": {
+      "type": "row",
+      "gap": 14,
+      "children": [
+       {
+        "type": "text",
+        "text": "{{ item.title }}",
+        "lines": 2,
+        "grow": 1
+       }
+      ],
+      "onPress": [
+       {
+        "do": "set",
+        "key": "pick",
+        "value": "index"
+       },
+       {
+        "do": "view",
+        "id": "story"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "story",
+    "title": "Story",
+    "body": {
+     "type": "column",
+     "gap": 12,
+     "children": [
+      {
+       "type": "text",
+       "text": "{{ story.title }}",
+       "lines": 3,
+       "size": "large"
+      },
+      {
+       "type": "text",
+       "text": "{{ story.text }}",
+       "lines": 5
+      },
+      {
+       "type": "text",
+       "text": "BBC News, {{ ago(story.published) }}",
+       "lines": 1,
+       "level": "secondary"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "needs": [
+  "companion"
+ ],
+ "docs": "The BBC feeds answer only through the companion.",
+ "fixtures": {
+  "feed": {
+   "title": "BBC News",
+   "items": [
+    {
+     "title": "Example headline about a research station",
+     "link": "",
+     "published": 1798376400000,
+     "text": "Example text that stands in for a real summary while there is no connection."
+    },
+    {
+     "title": "A second example headline",
+     "link": "",
+     "published": 1798372800000,
+     "text": "More example text."
+    }
+   ]
+  }
+ }
+}

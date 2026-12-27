@@ -1,0 +1,207 @@
+{
+ "definition": {
+  "spec": "source.widget/1",
+  "id": "home-assistant",
+  "name": "Home",
+  "version": "1.0.0",
+  "author": "Source Studio",
+  "category": "home",
+  "icon": "home",
+  "description": "Lights, sensors and doors of Home Assistant. Lights switch with a press, locks need a yes on the phone.",
+  "service": {
+   "name": "Home Assistant",
+   "docs": "https://developers.home-assistant.io/docs/api/rest"
+  },
+  "credentials": [
+   {
+    "id": "home",
+    "label": "Home Assistant token",
+    "type": "bearer",
+    "hosts": [
+     "homeassistant.local:8123"
+    ],
+    "help": "In Home Assistant: your profile, Security, Long-lived access tokens"
+   }
+  ],
+  "permissions": {
+   "hosts": [
+    "homeassistant.local:8123"
+   ],
+   "localNetwork": true,
+   "write": true
+  },
+  "sources": [
+   {
+    "id": "states",
+    "type": "http",
+    "url": "http://homeassistant.local:8123/api/states",
+    "auth": "home",
+    "refresh": 15
+   }
+  ],
+  "values": {
+   "lights": "filter(states, startsWith(item.entity_id, 'light.'))",
+   "sensors": "filter(states, startsWith(item.entity_id, 'sensor.') && item.attributes.unit_of_measurement && number(item.state) != null)",
+   "locks": "filter(states, startsWith(item.entity_id, 'lock.'))"
+  },
+  "views": [
+   {
+    "id": "lights",
+    "title": "Lights",
+    "body": {
+     "type": "column",
+     "gap": 12,
+     "children": [
+      {
+       "type": "text",
+       "text": "{{ count(lights, item.state == 'on') }} of {{ count(lights) }} lights on",
+       "lines": 1,
+       "level": "secondary"
+      },
+      {
+       "type": "list",
+       "items": "lights",
+       "limit": 10,
+       "gap": 8,
+       "empty": "No lights found",
+       "each": {
+        "type": "toggle",
+        "text": "{{ item.attributes.friendly_name ?? item.entity_id }}",
+        "value": "item.state == 'on'",
+        "onPress": "light"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "id": "sensors",
+    "title": "Sensors",
+    "body": {
+     "type": "table",
+     "items": "sensors",
+     "limit": 7,
+     "empty": "No sensors found",
+     "columns": [
+      {
+       "title": "Sensor",
+       "text": "{{ item.attributes.friendly_name ?? item.entity_id }}"
+      },
+      {
+       "title": "Now",
+       "text": "{{ item.state }} {{ item.attributes.unit_of_measurement }}",
+       "width": 170,
+       "align": "end"
+      }
+     ]
+    }
+   },
+   {
+    "id": "locks",
+    "title": "Locks",
+    "when": "count(locks) > 0",
+    "body": {
+     "type": "list",
+     "items": "locks",
+     "limit": 5,
+     "each": {
+      "type": "row",
+      "gap": 14,
+      "children": [
+       {
+        "type": "icon",
+        "name": "{{ item.state == 'locked' ? 'lock' : 'unlock' }}"
+       },
+       {
+        "type": "text",
+        "text": "{{ item.attributes.friendly_name }}",
+        "lines": 1,
+        "grow": 1
+       },
+       {
+        "type": "text",
+        "text": "{{ item.state }}",
+        "lines": 1,
+        "level": "secondary"
+       }
+      ],
+      "onPress": "lock"
+     }
+    }
+   }
+  ],
+  "actions": {
+   "light": {
+    "do": "request",
+    "label": "{{ item.state == 'on' ? 'Turn off' : 'Turn on' }} {{ item.attributes.friendly_name }}",
+    "url": "http://homeassistant.local:8123/api/services/light/toggle",
+    "body": {
+     "entity_id": "{{ item.entity_id }}"
+    },
+    "auth": "home",
+    "then": [
+     "states"
+    ]
+   },
+   "lock": {
+    "do": "request",
+    "label": "{{ item.state == 'locked' ? 'Unlock' : 'Lock' }} {{ item.attributes.friendly_name }}",
+    "url": "http://homeassistant.local:8123/api/services/lock/{{ item.state == 'locked' ? 'unlock' : 'lock' }}",
+    "body": {
+     "entity_id": "{{ item.entity_id }}"
+    },
+    "auth": "home",
+    "impact": "high",
+    "then": [
+     "states"
+    ]
+   }
+  }
+ },
+ "needs": [
+  "companion",
+  "credential"
+ ],
+ "docs": "Change the address under Details if your Home Assistant has another one. Only tested with example data: no Home Assistant was available.",
+ "fixtures": {
+  "states": [
+   {
+    "entity_id": "light.kitchen",
+    "state": "on",
+    "attributes": {
+     "friendly_name": "Kitchen"
+    }
+   },
+   {
+    "entity_id": "light.desk",
+    "state": "off",
+    "attributes": {
+     "friendly_name": "Desk"
+    }
+   },
+   {
+    "entity_id": "sensor.outside",
+    "state": "-3.5",
+    "attributes": {
+     "friendly_name": "Outside",
+     "unit_of_measurement": "°C"
+    }
+   },
+   {
+    "entity_id": "sensor.power",
+    "state": "412",
+    "attributes": {
+     "friendly_name": "Power",
+     "unit_of_measurement": "W"
+    }
+   },
+   {
+    "entity_id": "lock.front",
+    "state": "locked",
+    "attributes": {
+     "friendly_name": "Front door"
+    }
+   }
+  ]
+ }
+}

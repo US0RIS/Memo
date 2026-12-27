@@ -1,0 +1,3 @@
+// Writes docs/FORMAT.md from the same text that the agent gets.
+import { writeFileSync } from 'node:fs'; const { EXAMPLE, FORMAT } = await import('../PhoneSDK/examples/source-studio/agent/guide.js'); const example = typeof EXAMPLE === 'string' ? EXAMPLE : JSON.stringify(EXAMPLE, null, 1);
+writeFileSync(new URL('../docs/FORMAT.md', import.meta.url), `# Widget format reference\n\nMade by \`tools/make-reference.mjs\` from the text the built-in agent works with. The structure is also in [source.widget-1.schema.json](source.widget-1.schema.json).\n\n${FORMAT()}\n\n## Example\n\n\`\`\`json\n${example}\n\`\`\`\n`); console.log('reference written');

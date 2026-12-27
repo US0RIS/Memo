@@ -1,0 +1,22 @@
+// Secrets on disk, encrypted with AES-256-GCM. The key is kept by the operating system
+// (macOS Keychain, Windows DPAPI, the Secret Service on Linux) or made from a passphrase.
+import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'node:crypto'; import { execFileSync } from 'node:child_process'; import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'; import { join } from 'node:path';
+const run = (cmd, args, input) => execFileSync(cmd, args, { input, stdio: ['pipe', 'pipe', 'pipe'], timeout: 20000 }).toString().trim(), SERVICE = 'source-studio-companion';
+export const STORES = {
+  // The secret travels through standard input, so that it never shows up in the list of processes.
+  keychain: (keychain = '') => ({ name: 'macOS Keychain', get() { try { return run('/usr/bin/security', ['find-generic-password', '-s', SERVICE, '-a', 'vault', '-w', ...(keychain ? [keychain] : [])]) || null; } catch (e) { if (e.status === 44) return null; throw new Error('The Keychain refused access'); } }, set(v) { run('/usr/bin/security', ['-i'], `add-generic-password -U -s ${SERVICE} -a vault -w ${v}${keychain ? ` "${keychain}"` : ''}\n`); } }),
+  libsecret: () => ({ name: 'Secret Service', get() { try { return run('secret-tool', ['lookup', 'service', SERVICE]) || null; } catch (e) { if (e.status === 1) return null; throw e; } }, set(v) { run('secret-tool', ['store', '--label=Source Studio companion', 'service', SERVICE], v); } }),
+  dpapi: folder => { const file = join(folder, 'vault.key'), ps = (script, input) => run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Add-Type -AssemblyName System.Security; $i=[Console]::In.ReadToEnd().Trim(); ${script}`], input); return { name: 'Windows data protection', get() { return existsSync(file) ? ps("[Text.Encoding]::UTF8.GetString([Security.Cryptography.ProtectedData]::Unprotect([Convert]::FromBase64String($i),$null,'CurrentUser'))", readFileSync(file, 'utf8')) : null; }, set(v) { writeFileSync(file, ps("[Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes($i),$null,'CurrentUser'))", v), { mode: 0o600 }); } }; },
+};
+export function systemStore(folder) { if (process.platform === 'darwin') return STORES.keychain(); if (process.platform === 'win32') return STORES.dpapi(folder); try { execFileSync('secret-tool', ['--version'], { stdio: 'ignore' }); } catch (e) { if (e.code === 'ENOENT') return null; } return STORES.libsecret(); }
+export class Vault {
+  // store: one of STORES, or null with a passphrase
+  constructor(folder, { store = null, passphrase = null } = {}) {
+    mkdirSync(folder, { recursive: true, mode: 0o700 }); this.file = join(folder, 'vault.json'); const had = existsSync(this.file) ? JSON.parse(readFileSync(this.file, 'utf8')) : null; this.how = store?.name ?? 'passphrase';
+    if (store) { let k = store.get(); if (!k) { if (had) throw new Error(`The key of the vault is missing in ${store.name}. Without it the stored credentials cannot be read. Remove ${this.file} to start again`); k = randomBytes(32).toString('hex'); store.set(k); if (store.get() !== k) throw new Error(`${store.name} did not keep the key`); } this.key = Buffer.from(k, 'hex'); }
+    else { if (!passphrase || passphrase.length < 10) throw new Error('A passphrase of at least 10 characters is needed'); this.salt = had?.salt ? Buffer.from(had.salt, 'base64') : randomBytes(16); this.key = scryptSync(passphrase, this.salt, 32, { N: 1 << 17, r: 8, p: 1, maxmem: 256 << 20 }); } this.data = had ? this.#open(had) : {};
+  }
+  #open(h) { const d = createDecipheriv('aes-256-gcm', this.key, Buffer.from(h.iv, 'base64')); d.setAAD(Buffer.from('source-vault/1')); d.setAuthTag(Buffer.from(h.tag, 'base64')); try { return JSON.parse(Buffer.concat([d.update(Buffer.from(h.data, 'base64')), d.final()]).toString()); } catch { throw new Error('The vault cannot be opened: wrong passphrase, or the file was changed'); } }
+  save() { const iv = randomBytes(12), c = createCipheriv('aes-256-gcm', this.key, iv); c.setAAD(Buffer.from('source-vault/1')); const data = Buffer.concat([c.update(JSON.stringify(this.data)), c.final()]), t = `${this.file}.new`; writeFileSync(t, JSON.stringify({ v: 1, salt: this.salt?.toString('base64'), iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), data: data.toString('base64') }), { mode: 0o600 }); chmodSync(t, 0o600); renameSync(t, this.file); }
+  section(name) { return this.data[name] ??= {}; }
+}

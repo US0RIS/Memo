@@ -1,0 +1,309 @@
+{
+ "definition": {
+  "spec": "source.widget/1",
+  "id": "github",
+  "name": "GitHub repository",
+  "version": "1.0.0",
+  "author": "Source Studio",
+  "category": "development",
+  "icon": "branch",
+  "description": "One repository: activity, workflow runs, commits, issues and pull requests.",
+  "service": {
+   "name": "GitHub",
+   "docs": "https://docs.github.com/en/rest"
+  },
+  "settings": [
+   {
+    "key": "repo",
+    "label": "Repository",
+    "type": "text",
+    "default": "ollama/ollama",
+    "help": "owner/name"
+   }
+  ],
+  "credentials": [
+   {
+    "id": "github",
+    "label": "GitHub token",
+    "type": "bearer",
+    "hosts": [
+     "api.github.com"
+    ],
+    "help": "A fine-grained token with read-only access to the repositories you want to see",
+    "url": "https://github.com/settings/personal-access-tokens",
+    "optional": true
+   }
+  ],
+  "permissions": {
+   "hosts": [
+    "api.github.com"
+   ]
+  },
+  "sources": [
+   {
+    "id": "repo",
+    "type": "http",
+    "url": "https://api.github.com/repos/{{ settings.repo }}",
+    "query": {},
+    "auth": "github",
+    "refresh": 600,
+    "expect": [
+     "full_name"
+    ]
+   },
+   {
+    "id": "runs",
+    "type": "http",
+    "url": "https://api.github.com/repos/{{ settings.repo }}/actions/runs",
+    "query": {
+     "per_page": 8
+    },
+    "auth": "github",
+    "refresh": 600,
+    "expect": [
+     "workflow_runs"
+    ]
+   },
+   {
+    "id": "commits",
+    "type": "http",
+    "url": "https://api.github.com/repos/{{ settings.repo }}/commits",
+    "query": {
+     "per_page": 6
+    },
+    "auth": "github",
+    "refresh": 600
+   },
+   {
+    "id": "issues",
+    "type": "http",
+    "url": "https://api.github.com/repos/{{ settings.repo }}/issues",
+    "query": {
+     "state": "open",
+     "per_page": 20
+    },
+    "auth": "github",
+    "refresh": 600
+   }
+  ],
+  "values": {
+   "active": "filter(runs.workflow_runs, item.status != 'completed')",
+   "failed": "find(runs.workflow_runs, item.conclusion == 'failure')",
+   "pulls": "filter(issues, item.pull_request)",
+   "open": "filter(issues, !item.pull_request)"
+  },
+  "views": [
+   {
+    "id": "overview",
+    "title": "Overview",
+    "body": {
+     "type": "column",
+     "gap": 12,
+     "children": [
+      {
+       "type": "row",
+       "gap": 14,
+       "children": [
+        {
+         "type": "icon",
+         "name": "branch",
+         "level": "secondary"
+        },
+        {
+         "type": "text",
+         "text": "{{ repo.full_name }}",
+         "lines": 1,
+         "grow": 1,
+         "size": "large"
+        }
+       ]
+      },
+      {
+       "type": "status",
+       "state": "count(active) ? 'running' : runs.workflow_runs[0].conclusion == 'failure' ? 'error' : 'ok'",
+       "text": "{{ count(active) ? count(active) + ' running' : runs.workflow_runs[0] ? 'Last run: ' + (runs.workflow_runs[0].conclusion ?? 'unknown') : 'No workflow runs' }}"
+      },
+      {
+       "type": "divider"
+      },
+      {
+       "type": "row",
+       "gap": 14,
+       "children": [
+        {
+         "type": "value",
+         "value": "compact(repo.stargazers_count)",
+         "label": "Stars"
+        },
+        {
+         "type": "value",
+         "value": "compact(repo.open_issues_count)",
+         "label": "Open"
+        },
+        {
+         "type": "value",
+         "value": "ago(repo.pushed_at)",
+         "label": "Last push"
+        }
+       ],
+       "justify": "between"
+      }
+     ],
+     "grow": 1,
+     "justify": "between"
+    }
+   },
+   {
+    "id": "runs",
+    "title": "Workflows",
+    "body": {
+     "type": "list",
+     "items": "runs.workflow_runs",
+     "limit": 6,
+     "gap": 4,
+     "empty": "No workflow runs",
+     "each": {
+      "type": "row",
+      "gap": 14,
+      "children": [
+       {
+        "type": "status",
+        "state": "item.status != 'completed' ? 'running' : item.conclusion == 'success' ? 'ok' : item.conclusion == 'failure' ? 'error' : 'idle'",
+        "text": "{{ item.display_title }}",
+        "grow": 1
+       },
+       {
+        "type": "text",
+        "text": "{{ ago(item.run_started_at) }}",
+        "lines": 1,
+        "level": "secondary",
+        "width": 130,
+        "align": "end"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "commits",
+    "title": "Commits",
+    "body": {
+     "type": "list",
+     "items": "commits",
+     "limit": 4,
+     "gap": 8,
+     "each": {
+      "type": "column",
+      "gap": 0,
+      "children": [
+       {
+        "type": "text",
+        "text": "{{ first(split(item.commit.message, '\\n')) }}",
+        "lines": 1
+       },
+       {
+        "type": "text",
+        "text": "{{ item.commit.author.name }}, {{ ago(item.commit.author.date) }}",
+        "lines": 1,
+        "level": "secondary"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "open",
+    "title": "Open",
+    "body": {
+     "type": "table",
+     "items": "concat(pulls, open)",
+     "limit": 7,
+     "empty": "Nothing open",
+     "columns": [
+      {
+       "title": "Issue or pull request",
+       "text": "{{ (item.pull_request ? 'PR: ' : '') + item.title }}"
+      },
+      {
+       "title": "Age",
+       "text": "{{ ago(item.created_at) }}",
+       "width": 120,
+       "align": "end",
+       "level": "secondary"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "needs": [],
+ "docs": "Public repositories work without a token, up to 60 requests per hour for all widgets together. A token raises this and adds private repositories.",
+ "fixtures": {
+  "repo": {
+   "full_name": "ollama/ollama",
+   "description": "Run local models",
+   "stargazers_count": 160200,
+   "open_issues_count": 2130,
+   "forks_count": 14100,
+   "pushed_at": "2026-12-27T08:00:00Z"
+  },
+  "runs": {
+   "workflow_runs": [
+    {
+     "name": "test",
+     "display_title": "Fix scheduler race",
+     "status": "in_progress",
+     "conclusion": null,
+     "head_branch": "main",
+     "created_at": "2026-12-27T13:57:00.000Z",
+     "run_started_at": "2026-12-27T13:57:00.000Z"
+    },
+    {
+     "name": "release",
+     "display_title": "v0.40.3",
+     "status": "completed",
+     "conclusion": "success",
+     "head_branch": "main",
+     "created_at": "2026-12-27T13:05:00.000Z",
+     "run_started_at": "2026-12-27T13:05:00.000Z"
+    },
+    {
+     "name": "test",
+     "display_title": "Add model",
+     "status": "completed",
+     "conclusion": "failure",
+     "head_branch": "main",
+     "created_at": "2026-12-27T11:50:00.000Z",
+     "run_started_at": "2026-12-27T11:50:00.000Z"
+    }
+   ]
+  },
+  "commits": [
+   {
+    "sha": "a1b2c3d4e5",
+    "commit": {
+     "message": "Fix scheduler race\n\nDetails",
+     "author": {
+      "name": "Sam",
+      "date": "2026-12-27T07:40:00Z"
+     }
+    }
+   }
+  ],
+  "issues": [
+   {
+    "number": 1201,
+    "title": "Model does not load",
+    "comments": 4,
+    "created_at": "2026-12-26T18:00:00Z"
+   },
+   {
+    "number": 1202,
+    "title": "Add option",
+    "comments": 1,
+    "created_at": "2026-12-26T19:00:00Z",
+    "pull_request": {}
+   }
+  ]
+ }
+}

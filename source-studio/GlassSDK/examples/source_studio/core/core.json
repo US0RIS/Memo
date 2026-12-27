@@ -1,0 +1,11 @@
+{
+  "library": "Memo Core Library",
+  "side": "glasses",
+  "files": {
+    "mc_bytes.h": "8d4b74299bcf7046",
+    "mc_input.h": "9acf1b0b86227223",
+    "mc_stats.h": "f528807ef094e351",
+    "mc_strip.h": "87e4463023b3f4ce",
+    "mc_ui.h": "d334bd5715f42427"
+  }
+}

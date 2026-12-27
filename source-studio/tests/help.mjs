@@ -1,0 +1,4 @@
+import { readFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import { dirname, join } from 'node:path';
+export const HOME = join(dirname(fileURLToPath(import.meta.url)), '..'), APP = join(HOME, 'PhoneSDK/examples/source-studio/'); export const load = p => import(APP + p); export const example = n => (f => f.definition ?? f)(JSON.parse(readFileSync(join(APP, 'gallery', `${n}.json`))));
+export const minimal = (more = {}) => ({ spec: 'source.widget/1', id: 'test', name: 'Test', version: '1.0.0', permissions: { hosts: ['api.example.com'] }, sources: [{ id: 'data', type: 'http', url: 'https://api.example.com/v1', refresh: 60 }], views: [{ id: 'main', body: { type: 'text', text: '{{ data.x }}' } }], ...more });
+export const answer = (body, status = 200, headers = {}) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers }); export const tick = (ms = 0) => new Promise(r => setTimeout(r, ms));

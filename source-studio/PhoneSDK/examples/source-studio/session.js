@@ -1,0 +1,51 @@
+// What the wearer sees and does: the list of widgets, the running widget, the menu and questions.
+import { KIND, resolveView } from './runtime/resolve.js';
+import { FLAG } from './runtime/tree.js';
+import { Widget } from './runtime/widget.js';
+import { ServiceError } from './services/request.js';
+const HELP = { auth: 'Check the credentials in the phone app', rate: 'Trying again later', network: 'Trying again', gone: 'This widget needs a repair in the phone app', schema: 'This widget needs a repair in the phone app', server: 'Trying again', config: 'Open the phone app to finish the setup', blocked: 'See Permissions in the phone app', companion: 'Start the companion on your computer', refused: 'See Diagnostics in the phone app', size: 'This widget needs a repair in the phone app' };
+const T = (text, more) => ({ type: 'text', text, lines: 2, ...more }), quote = s => String(s).replaceAll('{{', '{ {'); // names are data, not templates
+export class Session {
+  // library: { list(), get(id), used(id), save(record) }. env: engine, options(), location, onChange, onState, onError
+  constructor({ library, env, onChange = () => {}, toast = () => {}, onExit = () => {}, onNotify = () => {}, wantPicture = () => {} }) { Object.assign(this, { library, env, onChange, toast, onExit, onNotify, wantPicture, place: 'list', widget: null, viewId: null, question: null, wake: new Map() }); }
+  launch(id) { const record = this.library.get(id); if (!record) return false; if (this.widget?.id === id && this.widget.record.def === record.def) { this.place = 'widget'; this.onChange(true); return true; } this.#leave(); this.widget = this.wake.get(id) ?? this.#make(record); this.wake.delete(id); this.widget.start(); this.viewId = null; this.place = 'widget'; this.library.used(id); this.onChange(true); return true; }
+  #make(record) { return new Widget(record, { ...this.env, onChange: w => { if (w === this.widget) this.onChange(); }, onNotify: (w, n) => { this.toast(n.text ? `${n.title}: ${n.text}` : n.title, 6000); this.onNotify(w, n); }, onState: w => { const r = this.library.get(w.id); if (r) { r.state = w.state; r.settings = w.settings; this.library.save(r); } } }); }
+  #leave() { const w = this.widget; this.widget = null; this.question = null; if (!w) return; if (this.#background(w.id)) this.wake.set(w.id, w); else w.stop(); }
+  #background(id) { const r = this.library.get(id); return !!(r?.background && r.def.permissions?.notify && r.grant?.notify !== false); }
+  // Widgets allowed to notify keep running while the phone app is open, at most three.
+  background() { for (const r of this.library.list().filter(r => this.#background(r.id)).slice(0, 3)) if (!this.wake.has(r.id) && this.widget?.id !== r.id) { const w = this.#make(r); this.wake.set(r.id, w); w.start(); } for (const [id, w] of this.wake) if (!this.#background(id)) { w.stop(); this.wake.delete(id); } }
+  reload(id) { const w = this.wake.get(id); if (w) { w.stop(); this.wake.delete(id); } if (this.widget?.id === id) { const v = this.viewId, was = this.place; this.widget.stop(); this.widget = null; if (this.library.get(id)) { this.launch(id); this.viewId = v; this.place = was; } else this.place = 'list'; } this.background(); this.onChange(true); }
+  stop() { this.widget?.stop(); this.widget = null; for (const w of this.wake.values()) w.stop(); this.wake.clear(); this.place = 'list'; }
+  suspend() { this.widget?.stop(); for (const w of this.wake.values()) w.stop(); } resume() { this.widget?.start(); for (const w of this.wake.values()) w.start(); }
+
+  screen() {
+    if (this.question) return this.#question(); if (this.place === 'menu') return this.#menu(); if (this.place === 'widget' && this.widget) return this.#widget(); const all = this.library.list();
+    if (!all.length) return this.#own('list', [{ type: 'column', grow: 1, justify: 'center', gap: 12, children: [{ type: 'text', text: 'No widgets yet', size: 'large', align: 'center' }, T('Create one in the phone app', { level: 'secondary', align: 'center' })] }]);
+    return this.#own(`list:${all.map(r => r.id).join()}`, [{ type: 'column', gap: 8, children: all.slice(0, 24).map(r => ({ type: 'row', gap: 14, onPress: { launch: r.id }, children: [{ type: 'icon', name: r.def.icon ?? 'grid' }, T(quote(r.name ?? r.def.name), { grow: 1, lines: 1 }), ...(r.favorite ? [{ type: 'icon', name: 'star', level: 'secondary' }] : [])] })) }], { focus: 0 });
+  }
+  #own(key, children, { flags = 0, focus = 0 } = {}) { const view = { id: 'own', body: { type: 'column', grow: 1, children } }, r = resolveView({ state: {}, actions: {} }, view, { state: {}, settings: {} }); return { key, root: r.root, actions: r.actions, head: { views: 1, index: 0, flags, focus } }; }
+  #menu() { const items = [['Resume', 'play', { resume: true }], ['Refresh', 'refresh', { refreshAll: true }], ['All widgets', 'grid', { home: true }], ['Close', 'close', { exit: true }]]; const next = this.library.list().filter(r => r.id !== this.widget?.id).slice(0, 2).map(r => [quote(r.name ?? r.def.name), r.def.icon ?? 'grid', { launch: r.id }]); items.splice(2, 0, ...next); return this.#own('menu', [{ type: 'column', gap: 6, children: items.map(([t, icon, a]) => ({ type: 'row', gap: 14, onPress: a, children: [{ type: 'icon', name: icon }, T(t, { grow: 1, lines: 1 })] })) }], { flags: FLAG.MODAL, focus: 1 }); }
+  #question() { const q = this.question; return this.#own(`ask:${q.id}`, [{ type: 'column', grow: 1, justify: 'between', gap: 12, children: [{ type: 'column', gap: 6, children: [T(quote(q.widget), { level: 'secondary', lines: 1 }), { type: 'text', text: quote(q.label), size: 'large', lines: 3 }, T(q.busy ? 'Working on it...' : `Changes something at ${quote(q.target)}`, { level: 'secondary' })] }, ...(q.busy ? [] : [{ type: 'row', gap: 14, children: [{ type: 'button', text: 'Cancel', grow: 1, onPress: { no: true } }, { type: 'button', text: 'Allow', icon: 'check', grow: 1, onPress: { yes: true } }] }])] }], { flags: FLAG.MODAL | FLAG.GUARD, focus: 1 }); }
+  #widget() {
+    const w = this.widget, wait = w.waiting, title = w.record.name ?? w.def.name;
+    if (wait) return this.#own(`${wait === 'loading' ? 'load' : 'fail'}:${w.id}`, [{ type: 'column', grow: 1, justify: 'center', align: 'center', gap: 14, children: [{ type: 'icon', name: wait === 'loading' ? w.def.icon ?? 'grid' : 'alert', size: 'large' }, { type: 'text', text: quote(title), size: 'large', align: 'center' }, T(wait === 'loading' ? 'Loading...' : quote(wait.error), { level: 'secondary', align: 'center' }), ...(wait === 'loading' ? [] : [T(HELP[wait.kind] ?? '', { level: 'secondary', align: 'center' }), { type: 'button', text: 'Try again', icon: 'refresh', onPress: { refreshAll: true } }])] }]);
+    const r = w.render(this.viewId); this.viewId = r.view.id; for (const i of r.images) if (/^https:/.test(i.url)) this.wantPicture(w, i); let { root } = r;
+    if (w.stale) { const at = Math.min(...Object.values(w.status).filter(s => s.stale).map(s => s.updated ?? 0)), min = Math.max(1, Math.round((this.env.now?.() ?? Date.now()) - at) / 60000 | 0); root = { kind: KIND.BOX, dir: 0, gap: 6, padx: 0, pady: 0, align: 3, justify: 0, border: 0, grow: 0, w: 0, h: 0, action: 0, kids: [{ ...root, grow: 1 }, { kind: KIND.TEXT, text: `Not updated for ${min} min`, large: false, level: 10, align: 1, lines: 1, grow: 0, w: 0, h: 0, action: 0, kids: [] }] }; }
+    return { key: `w:${w.id}:${r.view.id}`, root, actions: r.actions, problems: r.problems, nodes: r.nodes, head: { views: r.count, index: r.index, flags: w.stale ? FLAG.STALE : 0, focus: 0 }, view: r.view };
+  }
+  nav(step) { if (this.place !== 'widget' || !this.widget || this.question) return; const v = this.widget.views(); if (v.length < 2) return; const i = Math.max(0, v.findIndex(x => x.id === this.viewId)); this.viewId = v[(i + step + v.length) % v.length].id; this.onChange(true); }
+  switchWidget(step) { const l = this.library.list(); if (!l.length) return; const i = l.findIndex(r => r.id === this.widget?.id); this.launch(l[(i + step + l.length) % l.length].id); }
+  back() { if (this.question) { if (!this.question.busy) this.question = null; } else if (this.place === 'menu') this.place = this.widget ? 'widget' : 'list'; else if (this.place === 'widget') { this.#leave(); this.place = 'list'; } else { this.onExit(); return; } this.onChange(true); }
+  menu() { if (this.question) return; this.place = this.place === 'menu' ? (this.widget ? 'widget' : 'list') : 'menu'; this.onChange(true); }
+  async action(entry) {
+    const a = entry?.action; if (!a) return; if (a.launch) return void this.launch(a.launch); if (a.resume) { this.place = this.widget ? 'widget' : 'list'; return this.onChange(true); } if (a.home) { this.#leave(); this.place = 'list'; return this.onChange(true); } if (a.exit) return this.onExit(); if (a.no) { this.question = null; return this.onChange(true); } if (a.yes) return this.#allow();
+    if (a.refreshAll) { this.place = this.widget ? 'widget' : 'list'; this.onChange(true); if (this.widget) { this.toast('Refreshing', 1500); await this.widget.refresh(); } return; }
+    if (!this.widget || this.place !== 'widget') return; for (const o of this.widget.perform(a, entry.item, entry.index)) await this.#outside(o); this.onChange(true);
+  }
+  async #outside(o) {
+    if (o.view) { this.viewId = o.view; return; } if (o.harmless) return this.#run(o); const target = o.external.do === 'process' ? 'your computer' : new URL(o.external.url.replace(/\{\{[\s\S]*?\}\}/g, 'x')).host;
+    if (o.high) { this.toast('Confirm this on your phone', 5000); this.pending = { id: Math.random(), label: o.label, target, widget: this.widget.def.name, run: () => this.#run(o) }; this.onPending?.(this.pending); return; } this.question = { id: Math.random().toString(36).slice(2), label: o.label, target, widget: this.widget.def.name, o };
+  }
+  async #allow() { const q = this.question; if (!q || q.busy) return; q.busy = true; this.onChange(true); await this.#run(q.o); if (this.question === q) this.question = null; this.onChange(true); }
+  async #run(o) { try { await o.run(); this.toast(`Done: ${o.label}`, 3000); return true; } catch (e) { this.toast(e instanceof ServiceError ? `${e.message}` : 'That did not work', 5000); this.env.onError?.(e); return false; } }
+}

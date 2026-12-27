@@ -1,0 +1,154 @@
+{
+ "definition": {
+  "spec": "source.widget/1",
+  "id": "local-ai",
+  "name": "Local AI",
+  "version": "1.0.0",
+  "author": "Source Studio",
+  "category": "development",
+  "icon": "bot",
+  "description": "The state of Ollama on your computer: loaded models, memory and installed models.",
+  "service": {
+   "name": "Ollama",
+   "docs": "https://github.com/ollama/ollama/blob/main/docs/api.md"
+  },
+  "permissions": {
+   "companion": [
+    "ollama"
+   ]
+  },
+  "sources": [
+   {
+    "id": "ai",
+    "type": "companion",
+    "feed": "ollama",
+    "refresh": 5
+   }
+  ],
+  "views": [
+   {
+    "id": "now",
+    "title": "Now",
+    "body": {
+     "type": "column",
+     "gap": 12,
+     "children": [
+      {
+       "type": "row",
+       "gap": 14,
+       "children": [
+        {
+         "type": "status",
+         "state": "ai.online ? 'ok' : 'error'",
+         "text": "{{ ai.online ? 'Ollama ' + ai.version : 'Ollama is not running' }}",
+         "grow": 1
+        },
+        {
+         "type": "text",
+         "text": "{{ ai.latency }} ms",
+         "lines": 1,
+         "level": "secondary",
+         "when": "ai.online"
+        }
+       ]
+      },
+      {
+       "type": "list",
+       "items": "ai.running",
+       "limit": 3,
+       "gap": 10,
+       "empty": "{{ ai.online ? 'No model is loaded' : 'Start Ollama on your computer' }}",
+       "each": {
+        "type": "card",
+        "children": [
+         {
+          "type": "text",
+          "text": "{{ item.name }}",
+          "lines": 1,
+          "size": "large"
+         },
+         {
+          "type": "text",
+          "text": "{{ bytes(item.vram) }} on the GPU, {{ item.context ? format(item.context) + ' tokens' : '' }}",
+          "lines": 1,
+          "level": "secondary"
+         },
+         {
+          "type": "text",
+          "text": "Unloads in {{ until(item.until) }}",
+          "lines": 1,
+          "level": "secondary",
+          "when": "item.until > now"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "id": "models",
+    "title": "Models",
+    "body": {
+     "type": "table",
+     "items": "sort(ai.models, item.size, 'desc')",
+     "limit": 7,
+     "empty": "No models installed",
+     "columns": [
+      {
+       "title": "Model",
+       "text": "{{ item.name }}"
+      },
+      {
+       "title": "Size",
+       "text": "{{ bytes(item.size) }}",
+       "width": 100,
+       "align": "end"
+      },
+      {
+       "title": "Weights",
+       "text": "{{ item.quantization }}",
+       "width": 130,
+       "align": "end",
+       "level": "secondary"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "needs": [
+  "companion"
+ ],
+ "docs": "Ollama does not report its speed outside of a conversation, so tokens per second are not shown.",
+ "fixtures": {
+  "ai": {
+   "online": true,
+   "version": "0.40.22",
+   "latency": 4,
+   "running": [
+    {
+     "name": "qwen3:8b",
+     "size": 6200000000,
+     "vram": 6200000000,
+     "context": 16384,
+     "until": 1798380280000
+    }
+   ],
+   "models": [
+    {
+     "name": "qwen3:8b",
+     "size": 5200000000,
+     "parameters": "8.2B",
+     "quantization": "Q4_K_M"
+    },
+    {
+     "name": "qwen3.5:0.8b",
+     "size": 1000000000,
+     "parameters": "873M",
+     "quantization": "Q8_0"
+    }
+   ]
+  }
+ }
+}

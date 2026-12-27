@@ -1,0 +1,16 @@
+{
+  "library": "Memo Core Library",
+  "side": "phone",
+  "files": {
+    "compression/strip.js": "0fa6c9fe38b25388",
+    "diagnostics/benchmark.js": "fb998d8acb411e23",
+    "diagnostics/stats.js": "eb71e333b3fc02bf",
+    "image/still.js": "ff9ad9feb68537ec",
+    "transport/clock.js": "86c30e1f61dda39b",
+    "transport/message.js": "070e3d2c0432884a",
+    "transport/outbox.js": "82adac301476f172",
+    "ui/components.css": "02db54e0f6260427",
+    "ui/icons.js": "e415b599935e12bc",
+    "ui/tokens.css": "e52d34085134071a"
+  }
+}

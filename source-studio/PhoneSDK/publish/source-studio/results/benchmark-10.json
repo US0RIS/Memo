@@ -1,0 +1,93 @@
+{
+ "app": "Source Studio 1.0.0",
+ "place": "simulator",
+ "startedAt": "2026-12-27T15:07:58.657Z",
+ "about": {
+  "device": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+ },
+ "results": {
+  "value": {
+   "milliseconds": {
+    "count": 20,
+    "median": 67.3,
+    "p95": 74.7,
+    "max": 74.7
+   },
+   "onGlasses": {
+    "count": 20,
+    "median": 17,
+    "p95": 18,
+    "max": 18
+   },
+   "bytes": {
+    "count": 20,
+    "median": 28,
+    "p95": 59,
+    "max": 59
+   }
+  },
+  "list": {
+   "milliseconds": {
+    "count": 12,
+    "median": 118.6,
+    "p95": 122.4,
+    "max": 122.4
+   },
+   "onGlasses": {
+    "count": 12,
+    "median": 17,
+    "p95": 18,
+    "max": 18
+   },
+   "bytes": {
+    "count": 12,
+    "median": 502,
+    "p95": 509,
+    "max": 509
+   }
+  },
+  "chart": {
+   "milliseconds": {
+    "count": 12,
+    "median": 68.3,
+    "p95": 87.2,
+    "max": 87.2
+   },
+   "onGlasses": {
+    "count": 12,
+    "median": 16,
+    "p95": 17,
+    "max": 17
+   },
+   "bytes": {
+    "count": 12,
+    "median": 75,
+    "p95": 142,
+    "max": 142
+   }
+  },
+  "memory": {
+   "objects": 29,
+   "nodes": 0,
+   "freeBytes": 0,
+   "largestBytes": 27087
+  },
+  "requests": {
+   "requests": 3,
+   "hits": 18,
+   "shared": 0,
+   "unchanged": 0,
+   "failed": 0,
+   "bytes": 2310
+  },
+  "link": {
+   "views": 28,
+   "patches": 30,
+   "viewBytes": 7842,
+   "patchBytes": 1348,
+   "unchanged": 56,
+   "assets": 0
+  }
+ },
+ "seconds": 3.6
+}

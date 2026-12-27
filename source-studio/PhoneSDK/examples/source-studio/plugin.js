@@ -1,0 +1,22 @@
+import { createGMPlugin } from './vendor/gm-plugin-web-sdk.esm.js';
+import { App } from './app.js'; import { h } from './dom.js'; import { pages } from './pages.js';
+const $ = id => document.getElementById(id), gm = createGMPlugin(); let stack = [], timer;
+export const ui = {
+  go(name, props = {}) { const top = stack.at(-1); if (top) { top.scroll = top.el.scrollTop; top.leave?.(); } stack.push({ name, props }); draw(); },
+  back() { if (stack.length < 2) return; const top = stack.pop(); top.leave?.(); top.el.remove(); draw(true); },
+  home() { while (stack.length > 1) { const t = stack.pop(); t.leave?.(); t.el?.remove(); } draw(true); }, replace(name, props = {}) { const t = stack.pop(); t.leave?.(); t.el.remove(); stack.push({ name, props }); draw(); },
+  refresh() { const t = stack.at(-1); if (!t) return; t.scroll = t.el?.scrollTop ?? 0; t.leave?.(); draw(true); }, get page() { return stack.at(-1)?.name; },
+  say(text, ms = 3000) { $('notice').textContent = text; $('notice').hidden = false; clearTimeout(timer); timer = setTimeout(() => { $('notice').hidden = true; }, ms); },
+  // Asks inside the page; browser dialogs would stop the connection to the glasses.
+  confirm(title, text, yes = 'Continue', { danger = false } = {}) { return new Promise(done => { const end = v => { box.remove(); done(v); }, box = h('section.screen.guide', { role: 'alertdialog', 'aria-label': title, style: 'z-index: 7; display: flex; flex-direction: column' }, h('div.content.guide', { style: 'width: 100%; flex: 1; justify-content: center' }, h('h2', {}, title), typeof text === 'string' ? h('p', {}, text) : text, h(`button.primary${danger ? '' : ''}`, { onClick: () => end(true) }, yes), h('button.secondary', { onClick: () => end(false) }, 'Cancel'))); $('pages').append(box); box.querySelector('.secondary').focus(); }); },
+  async run(f, el) { if (el) el.disabled = true; try { return await f(); } catch (e) { ui.say(e.message, 5000); return undefined; } finally { if (el) el.disabled = false; } },
+  cover(on) { const c = $('cover'); c.hidden = !on; c.classList.remove('quiet'); if (on) { state(); setTimeout(() => c.classList.add('quiet'), 4000); navigator.wakeLock?.request('screen').then(l => { ui.lock = l; if (c.hidden) l.release(); }, () => {}); } else { ui.lock?.release().catch(() => {}); ui.lock = null; } },
+};
+const state = () => { $('cover-state').textContent = { ready: app.session.widget ? app.library.name(app.session.widget.record) : 'Glasses ready', closed: 'Closed on the glasses', off: 'Glasses disconnected', waiting: 'Looking for your glasses' }[app.glasses]; };
+function draw(back = false) { const t = stack.at(-1), p = pages[t.name](app, ui, t.props), old = t.el; for (const s of stack) if (s.el && s !== t) s.el.hidden = true; const el = h('section.screen', { 'aria-label': p.title }, h('header.nav', {}, stack.length > 1 ? h('button.icon-button', { 'aria-label': 'Back', onClick: () => (p.onBack ?? ui.back)() }, iconOf('back')) : p.left ?? h('span.side', {}), h('h1', {}, p.title), p.right ?? h('span.side', {})), h('div.content', {}, p.body)); t.el = el; t.leave = p.leave; t.update = p.update; if (old) old.replaceWith(el); else $('pages').append(el); if (back) el.scrollTop = t.scroll ?? 0; p.enter?.(); }
+import { icon as iconOf } from './dom.js';
+let queued = false; const app = new App(gm, { onChange: (what, data) => { if (what === 'notice') ui.say(`${app.notices[0].widget}: ${app.notices[0].title}`, 6000); if (what === 'pending') pending(data); if (!$('cover').hidden) state(); if (queued) return; queued = true; setTimeout(() => { queued = false; stack.at(-1)?.update?.(what); }, 80); } });
+// Something that matters more was pressed on the glasses: the yes has to come from here.
+async function pending(p) { ui.cover(false); if (await ui.confirm(p.label, `${p.widget} wants to do this now, at ${p.target}. You pressed it on your glasses.`, p.label)) await p.run(); app.session.pending = null; }
+let hold; $('cover').onpointerdown = () => { $('cover').classList.remove('quiet'); hold = setTimeout(() => ui.cover(false), 1000); }; $('cover').onpointerup = $('cover').onpointercancel = () => clearTimeout(hold);
+globalThis.sourceStudio = { app, ui }; (async () => { await gm.ready(); await app.start(); stack = [{ name: 'home', props: {} }]; draw(); if (!app.settings.guided) ui.go('guide'); })().catch(e => { $('pages').append(h('div.content', { style: 'padding: 80px 20px' }, h('h2', {}, 'Source Studio could not start'), h('p', {}, e.message))); });
