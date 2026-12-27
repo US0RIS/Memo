@@ -1,4 +1,4 @@
-# Core Library
+# Source Core Library
 
 Shared building blocks for MemoMind One apps, taken from [Shorts Player](../shorts-player/) and [Web Browser](../web-browser/). `phone/` is for the phone app (JavaScript), `glasses/` for the glasses app (C headers).
 
