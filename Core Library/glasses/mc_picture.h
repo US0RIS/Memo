@@ -43,7 +43,7 @@ static inline bool mc_picture_open(const gm_plugin_host_api_t *host, mc_picture_
 }
 /* Decodes a whole frame at once. Simple, but a large one can take longer than one Host call
  * may last: apps with full-size video should call gsv_row a few times per loop instead, and
- * add up the work it returns (Shorts Player stops at 3 million instructions per call). */
+ * add up the work it returns (Source Shorts Player stops at 3 million instructions per call). */
 static inline bool mc_picture_decode(mc_picture_t *p, const uint8_t *data, uint32_t size, bool key)
 {
     const gsv_start_t start = p->width != 0U ? gsv_begin(&p->video, data, size, key) : GSV_REFUSED;

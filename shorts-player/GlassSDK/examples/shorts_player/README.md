@@ -1,4 +1,4 @@
-# Shorts Player (glasses)
+# Source Shorts Player (glasses)
 
 Receives a live video stream from the [phone plugin](../../../PhoneSDK/examples/shorts-player/README.md), shows each frame at its due time through the direct framebuffer, and sends browse controls back. Sound plays on the phone's audio route; the glasses ABI has no audio output.
 

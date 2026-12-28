@@ -24,7 +24,7 @@ function render() {
   if (!browser) return; const t = browser.tab, ready = !!link.info && bluetooth !== false && !closed && !suspended, stats = link.stats;
   $('link').className = `connection ${ready ? 'ready' : closed || bluetooth === false ? 'problem' : ''}`;
   text('link-title', ready ? 'Glasses ready' : closed ? 'Browser closed on the glasses' : bluetooth === false ? 'Glasses disconnected' : suspended ? 'Paused on the glasses' : 'Connecting to your glasses');
-  text('link-detail', ready ? (link.view?.battery <= 100 ? `Battery ${link.view.battery}%` : '') : closed ? 'Open Web Browser again from the MemoMind app' : '');
+  text('link-detail', ready ? (link.view?.battery <= 100 ? `Battery ${link.view.battery}%` : '') : closed ? 'Start Source Web Browser again from the MemoMind app' : '');
   text('title', browser.loading ? `Opening ${hostOf(browser.entryNow?.url ?? '') || 'page'}` : t.title); text('detail', t.page ? `${hostOf(t.page.url)}${t.isPrivate ? ', private' : ''}${{ reader: ', through the reader service', helper: ', through your computer' }[t.page.via] ?? ''}` : t.isPrivate ? 'Private tab' : '');
   $('back').disabled = t.at <= 0; $('forward').disabled = t.at >= t.stack.length - 1; setIcon($('reload').firstChild, browser.loading ? 'stop' : 'reload'); $('reload').ariaLabel = browser.loading ? 'Stop' : 'Reload';
   $('mark').disabled = !t.page; $('mark').ariaPressed = String(!!t.page && store.bookmarked(t.page.url));

@@ -1,4 +1,6 @@
-# Web Browser 1.0.4: release report
+# Source Web Browser 1.0.5: release report
+
+New in 1.0.5 (glasses app version 3): only the name on the screens. The results below are from 1.0.4.
 
 Use phone app 1.0.4 with glasses app version 2 (with version 1 everything works, but there is no outline). New in 1.0.4: backgrounds are not drawn at all, and the glasses app (version 2) draws an outline around the window. New in 1.0.3: YouTube search, channel and video pages show their lists (videos do not play); ESPN headlines from its public feeds; white backgrounds and bright pictures are dimmed (can be turned off). New in 1.0.2, for Visual: stylesheets load when a short address leads to `www` (in Apple's web engine they hung and the page was drawn bare), one stuck stylesheet no longer blocks the rest, words waiting for a script to fade them in are shown, words over pictures get a dark ground, and menu and search buttons get their icon. Checked in Apple's web engine with the front pages of Apple, CNN, Stripe, Microsoft, Nike and GitHub. ESPN articles and Tesla refused the reader service; ESPN opened through the computer helper, Tesla refused that too. New in 1.0.1: New York Times headlines from its public feeds, and robot-check pages are reported as blocked on every route instead of shown as the page.
 

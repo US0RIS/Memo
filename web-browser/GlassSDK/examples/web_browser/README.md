@@ -1,6 +1,6 @@
-# Web Browser (glasses)
+# Source Web Browser (glasses)
 
-The glasses half of [Web Browser](../../../PhoneSDK/examples/web-browser/README.md). Protocol `gm.web-browser` 1.0, channels `0x5742` (to the glasses) and `0x5743` (to the phone).
+The glasses half of [Source Web Browser](../../../PhoneSDK/examples/web-browser/README.md). Protocol `gm.web-browser` 1.0, channels `0x5742` (to the glasses) and `0x5743` (to the phone).
 
 - **Text pages** arrive as paragraphs with link positions. The glasses keep 96 of them, lay them out with the system fonts and scroll without waiting for the phone.
 - **Picture pages** arrive as 32-row strips of 16 levels, compressed without loss (`strip_decode.h`). Up to 14 strips stay in memory, so scrolling back costs nothing.

@@ -66,7 +66,7 @@ export class Browser {
     if (s.bookmarks.length && !this.tab.isPrivate) { headings[rows.length] = 'Bookmarks'; for (const b of s.bookmarks.slice(0, 12)) rows.push({ text: b.title || hostOf(b.url), target: { type: 'link', href: b.url } }); }
     if (s.history.length && !this.tab.isPrivate) { headings[rows.length] = 'Recent'; for (const h of s.history.slice(0, 10)) rows.push({ text: h.title || hostOf(h.url), target: { type: 'link', href: h.url } }); }
     if (!s.bookmarks.length) { headings[rows.length] = 'Good places to start'; for (const [text, href] of [['Wikipedia', 'https://en.wikipedia.org/wiki/Main_Page'], ['Hacker News', 'https://news.ycombinator.com/'], ['BBC News', 'https://www.bbc.com/news'], ['The Guardian', 'https://www.theguardian.com/international']]) rows.push({ text, target: { type: 'link', href } }); }
-    return { list: { title: this.tab.isPrivate ? 'Private tab' : 'Web Browser', note: this.tab.isPrivate ? 'Not kept in history or bookmarks' : '', rows, headings } };
+    return { list: { title: this.tab.isPrivate ? 'Private tab' : 'Source Web Browser', note: this.tab.isPrivate ? 'Not kept in history or bookmarks' : '', rows, headings } };
   }
   #drop(t) { t.visual?.close(); t.visual = null; }
   async #show(t, page, { signal, mode } = {}) {

@@ -15,7 +15,7 @@ for (const label of labels) {
   await page.evaluate(([items, raw]) => {
     const x = document.querySelector('canvas').getContext('2d'), p = atob(raw), d = x.createImageData(600, 350), g = v => `rgb(0,${Math.round(v * 16)},0)`; for (let i = 0; i < 210000; i++) { d.data[i * 4 + 1] = p.charCodeAt(i) * 16; d.data[i * 4 + 3] = 255; } x.putImageData(d, 0, 0);
     for (const o of items) {
-      if (o.kind === 'box') { x.beginPath(); x.roundRect(o.x + 1, o.y + 1, o.w - 2, o.h - 2, 6); x.fillStyle = g(o.level); x.fill(); if (o.border) { x.strokeStyle = g(15); x.lineWidth = 2; x.stroke(); } continue; }
+      if (o.kind === 'box') { x.beginPath(); x.roundRect(o.x + 1, o.y + 1, o.w - 2, o.h - 2, 6); if (o.level) { x.fillStyle = g(o.level); x.fill(); } if (o.border) { x.strokeStyle = g(15); x.lineWidth = 2; x.stroke(); } continue; }
       if (o.kind !== 'label') continue; const size = o.large ? 29 : 23, lh = o.large ? 38 : 30; x.font = `${size}px MiSans, "PingFang SC", sans-serif`; x.fillStyle = g(o.level || 15); x.textBaseline = 'middle'; let line = '', y = o.y + lh / 2; const put = () => { x.fillText(line, o.x, y, o.w); y += lh; line = ''; };
       for (const part of o.text.split(/(?<=[ \n])/)) { if (line && x.measureText((line + part).trimEnd()).width > o.w + 6) put(); if (y > o.y + o.h) break; line += part.replace('\n', ''); if (part.endsWith('\n')) put(); } if (line && y <= o.y + o.h) put();
     }

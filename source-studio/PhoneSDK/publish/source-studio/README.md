@@ -8,7 +8,7 @@ Made and tested on 2026-12-27 on one Mac. **Nothing has run on real glasses, an 
 | --- | --- |
 | Source Studio's own tests: format, security, glasses app, companion, providers, agent, library, sharing | 67 of 67 pass |
 | Core Library | 13 of 13 pass |
-| SDK suite, including Shorts Player and Web Browser | 456 of 456 pass |
+| SDK suite, including Source Shorts Player and Source Web Browser | 456 of 456 pass |
 | Complete run in Chrome with the real glasses code: set up, build, automatic repair, install, ring, change with words, go back, share, settings | passes at 10, 20, 30 and 60 KB/s, no errors |
 | Ten examples | nine with live data, Home Assistant with example data only |
 | Building, with a real local model | Park City weather: works, 208 s |

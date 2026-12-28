@@ -1,4 +1,4 @@
-// Optional helper for Web Browser: opens pages in a real Chrome on this computer, with its own
+// Optional helper for Source Web Browser: opens pages in a real Chrome on this computer, with its own
 // separate profile, so that sign-ins, forms and web apps work on the glasses.
 // Usage: node web-browser-helper.mjs [--port 8787] [--show] [--host 127.0.0.1]
 // It listens only on this computer unless --host says otherwise, and every request needs the key it prints.

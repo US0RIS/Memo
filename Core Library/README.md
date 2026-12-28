@@ -1,6 +1,6 @@
 # Source Core Library
 
-Shared building blocks for MemoMind One apps, taken from [Shorts Player](../shorts-player/) and [Web Browser](../web-browser/). `phone/` is for the phone app (JavaScript), `glasses/` for the glasses app (C headers).
+Shared building blocks for MemoMind One apps, taken from [Source Shorts Player](../shorts-player/) and [Source Web Browser](../web-browser/). `phone/` is for the phone app (JavaScript), `glasses/` for the glasses app (C headers).
 
 **Nothing here has run on real glasses, a real iPhone or a real ring yet.** Everything below was tested on a Mac only.
 
@@ -63,4 +63,4 @@ Without `GM_SDK` the glasses tests are skipped. With it, the example app is comp
 
 ## Not in here
 
-Shorts Player's estimate of how much decoding the glasses can keep up with, and its frame scheduling, are tied to that app's own reports and stay there. So do video sources and page layout.
+Source Shorts Player's estimate of how much decoding the glasses can keep up with, and its frame scheduling, are tied to that app's own reports and stay there. So do video sources and page layout.

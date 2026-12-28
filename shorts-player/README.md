@@ -1,15 +1,15 @@
-# Source Shorts Player 1.2.0
+# Source Shorts Player 1.2.1
 
 Plays short online videos on MemoMind One glasses: the phone streams the video and plays the sound, the glasses show the picture. A ring or the glasses button changes videos.
 
-Tested on a Mac only (Plugin Studio, Chrome and simulations), not yet on real glasses. The final 1.2.0 tuning has not been checked in Plugin Studio.
+Tested on a Mac only (Plugin Studio, Chrome and simulations), not yet on real glasses. The final tuning has not been checked in Plugin Studio.
 
 ## Install
 
 Ready-made packages are in [packages](packages/). Always use both from the same version.
 
-- `shorts-player-1.2.0.mmpkg`: phone app
-- `shorts_player-1.2.0.gmp`: glasses app
+- `shorts-player-1.2.1.mmpkg`: phone app
+- `shorts_player-1.2.1.gmp`: glasses app
 
 ## Source
 
@@ -21,7 +21,7 @@ cp -R GlassSDK PhoneSDK plugin-open-platform/
 cd plugin-open-platform
 python3 GlassSDK/build.py build --example shorts_player
 cd PhoneSDK && npm ci
-node tools/build-mmpkg.mjs examples/shorts-player dist/shorts-player-1.2.0.mmpkg
+node tools/build-mmpkg.mjs examples/shorts-player dist/shorts-player-1.2.1.mmpkg
 node --test tools/test/shorts-player*.test.mjs
 ```
 

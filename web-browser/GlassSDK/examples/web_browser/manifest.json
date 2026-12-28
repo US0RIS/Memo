@@ -1,7 +1,7 @@
 {
   "id": "com.memomind.example.web-browser",
-  "name": "Web Browser",
-  "version": 2,
+  "name": "Source Web Browser",
+  "version": 3,
   "abi_version": 256,
   "provides": { "protocols": [ { "id": "gm.web-browser", "version": "1.0" } ] }
 }

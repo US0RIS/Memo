@@ -166,9 +166,9 @@ function connection() {
     if (player.code === STATE.playing && link.showing) return ['ready', 'Playing on your glasses', ''];
     return ['ready', 'Glasses connected', ''];
   }
-  if (closed) return ['', 'Closed on your glasses', 'Open Shorts Player there to continue'];
+  if (closed) return ['', 'Closed on your glasses', 'Start Source Shorts Player there to continue'];
   if (link.info) return ['problem', 'Glasses not responding', 'Reconnecting. Keep them nearby'];
-  if (performance.now() - openedAt > 6000) return ['problem', 'Glasses not responding', 'Open Shorts Player on your glasses'];
+  if (performance.now() - openedAt > 6000) return ['problem', 'Glasses not responding', 'Start Source Shorts Player on your glasses'];
   return ['', 'Connecting to your glasses', ''];
 }
 function status() {
@@ -295,7 +295,7 @@ const GUIDE = [
   ['glasses', 'Short videos on your glasses', 'The picture appears on your glasses and the sound comes from your phone, or from whatever it is playing through. Your phone finds and streams the videos.'],
   ['next', 'Browse without your phone', 'Use the button on your glasses or a compatible ring.', [['Pause, or play', 'Press, or select on a ring'], ['Next video', 'Press twice, or scroll down'], ['Previous video', 'Scroll up'], ['Like, save or hide', 'Pause, then choose from the menu'], ['Exit', 'Hold the button']]],
   ['feed', 'A feed that learns on your phone', 'My feed mixes free public sources. Choose them, add your interests or turn learning off in Settings. Nothing it learns is sent anywhere.'],
-  ['pocket', 'Put your phone away', 'Pocket mode turns the screen black and ignores touches. Keep Shorts Player open and the phone unlocked: phones stop videos in apps you leave.'],
+  ['pocket', 'Put your phone away', 'Pocket mode turns the screen black and ignores touches. Keep Source Shorts Player open and the phone unlocked: phones stop videos in apps you leave.'],
 ];
 let guideAt = 0;
 function showGuide(i = 0) {

@@ -1,4 +1,4 @@
-# Shorts Player (phone)
+# Source Shorts Player (phone)
 
 Streams short online videos to MemoMind glasses: grayscale picture on the lenses, sound from the phone's audio route, browsing with the glasses button or a ring. Needs the [glasses plugin](../../../GlassSDK/examples/shorts_player/README.md).
 

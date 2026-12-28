@@ -1,4 +1,4 @@
-/* Shorts Player: receives a live GSV1 stream from the phone, presents frames at
+/* Source Shorts Player: receives a live GSV1 stream from the phone, presents frames at
  * their due time on the direct framebuffer, and sends browse controls back.
  * Protocol: README.md. Phone side: PhoneSDK/examples/shorts-player/protocol.js */
 #include "../common/call_ui.h"
@@ -457,14 +457,14 @@ static void render(player_t *s)
         (void)paint(s, s->x, s->y, (uint16_t)(s->x + s->width * s->scale), (uint16_t)(s->y + s->height * s->scale), PAINT_BLACK);
     s->blanked = message != 0U;
     switch (message) {
-    case VIEW_WELCOME: show_message(s, ICON_PLAY, "Shorts Player", "Start a feed on your phone"); break;
-    case VIEW_OPEN_PHONE: show_message(s, ICON_PHONE, "Shorts Player", "Open Shorts Player on your phone"); break;
+    case VIEW_WELCOME: show_message(s, ICON_PLAY, "Source Shorts Player", "Start a feed on your phone"); break;
+    case VIEW_OPEN_PHONE: show_message(s, ICON_PHONE, "Source Shorts Player", "Start Source Shorts Player on your phone"); break;
     case VIEW_FINDING: show_message(s, ICON_LOADING, "Loading videos", ""); break;
     case VIEW_EMPTY: show_message(s, ICON_SEARCH, "No videos found", "Choose another feed on your phone"); break;
     case VIEW_FAILED: show_message(s, ICON_ALERT, "Can't play videos", s->detail[0] != 0 ? s->detail : "Check your phone's connection"); break;
     case VIEW_END: show_message(s, ICON_DONE, "You're all caught up", "Press to watch again"); break;
     case VIEW_DISCONNECTED: show_message(s, ICON_PHONE, "Phone disconnected", "Reconnect in the MemoMind app"); break;
-    case VIEW_SILENT: show_message(s, ICON_PHONE, "Phone not responding", "Unlock it and open Shorts Player"); break;
+    case VIEW_SILENT: show_message(s, ICON_PHONE, "Phone not responding", "Unlock it and start Source Shorts Player"); break;
     case VIEW_BLOCKED: show_message(s, ICON_PHONE, "Tap Play on your phone", "It allows the sound to start"); break;
     case VIEW_READY: show_message(s, ICON_PLAY, "Ready to watch", "Press to play"); break;
     default: break;

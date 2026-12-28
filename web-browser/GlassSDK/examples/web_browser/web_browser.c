@@ -1,4 +1,4 @@
-/* Web Browser: lays out and scrolls pages that the phone sends, either as text blocks in
+/* Source Web Browser: lays out and scrolls pages that the phone sends, either as text blocks in
  * the glasses' own font or as compressed picture strips, and sends the user's choices back.
  * Protocol: README.md. Phone side: PhoneSDK/examples/web-browser/protocol.js */
 #include "../common/call_ui.h"
@@ -638,9 +638,9 @@ static void draw(browser_t *s)
     if (s_call_ui.active) { s->dirty = s->repaint = true; return; }
     if (s->note_on && !s->note_stays && now - s->note_at > NOTE_MS) { s->note_on = false; s->dirty = true; }
     if (!s->connected) { headline = "Phone disconnected"; body = "Your page comes back when it reconnects"; }
-    else if (!s->heard) { headline = "Web Browser"; body = "Open Web Browser in the MemoMind app"; }
+    else if (!s->heard) { headline = "Source Web Browser"; body = "Start Source Web Browser in the MemoMind app"; }
     else if (silent) { headline = "The phone is not answering"; body = "Check that the MemoMind app is open"; }
-    else if (s->mode == MODE_NONE && !s->panel_open && !s->entry_open) { headline = "Web Browser"; body = s->note_on ? s->note_line : "Loading"; }
+    else if (s->mode == MODE_NONE && !s->panel_open && !s->entry_open) { headline = "Source Web Browser"; body = s->note_on ? s->note_line : "Loading"; }
     if (s->dirty) {
         const bool page = s->mode != MODE_NONE && headline == NULL;
         s->dirty = false;

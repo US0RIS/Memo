@@ -1,4 +1,4 @@
-# Web Browser (phone)
+# Source Web Browser (phone)
 
 A web browser for MemoMind glasses. The phone loads and prepares pages; the [glasses plugin](../../../GlassSDK/examples/web_browser/README.md) lays out text, scrolls, picks links and takes text entry, so the phone can stay in a pocket.
 

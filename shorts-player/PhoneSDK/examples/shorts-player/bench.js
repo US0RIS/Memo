@@ -48,7 +48,7 @@ export async function playback(link, seconds = 15) {
 }
 
 export async function runBenchmark({ gm, link, player, place, progress = () => {} }) {
-  const result = { app: 'Shorts Player 1.2.0', place, startedAt: new Date().toISOString(), userAgent: navigator.userAgent, display: link.info };
+  const result = { app: 'Source Shorts Player 1.2.1', place, startedAt: new Date().toISOString(), userAgent: navigator.userAgent, display: link.info };
   try { result.device = await gm.device.getInfo(); } catch { result.device = null; }
   const step = async (name, run) => { progress(name); try { result[name] = await run(); } catch (error) { result[name] = { error: error.message }; } };
   if (player.playing) for (const quality of ['full', 'fast']) await step(`playback-${quality}`, async () => { link.forcedQuality = quality; await sleep(3000); return playback(link, 12); });

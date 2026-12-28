@@ -1,4 +1,4 @@
-# Shorts Player: release report, store images and checklists
+# Source Shorts Player: release report, store images and checklists
 
 `python3 build_assets.py` (needs Pillow) rebuilds the images. Nothing here is packaged with the plugin.
 
@@ -12,6 +12,10 @@
 | `screenshots/` | Before and after, and the phone screens, from Chrome with the real glasses code; `glasses-studio.png` is from Plugin Studio | |
 
 The glasses screenshot is a frame decoded by the glasses plugin, not a drawing. Sources, both CC0: [Empty cozy café](https://commons.wikimedia.org/wiki/File:Empty_cozy_caf%C3%A9_(Unsplash).jpg) and [Fountain in Ueno Park](https://commons.wikimedia.org/wiki/File:MOV_20240116_Fountain_in_Ueno_Park.webm).
+
+## Release 1.2.1 (2026-12-27)
+
+Only the name on the screens changed. The results below are from 1.2.0.
 
 ## Release 1.2.0 (2026-12-26): own video codec
 

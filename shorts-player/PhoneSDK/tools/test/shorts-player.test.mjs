@@ -431,7 +431,7 @@ function checkLayout(screen, where, { video, mayTruncate = [] } = {}) {
 for (const old of [false, true]) test(`glasses screens are complete and tidy (${old ? 'older firmware, no icons' : 'current firmware'})`, async () => {
   const g = new Glasses(...(old ? ['old'] : [])), size = { width: 192, height: 344, scale: 1 }, video = { x: 204, w: 192 }; let t = 0;
   const step = async ms => { t += ms; await g.message(message(DOWN.ping, 0, 1).bytes); await g.loop(t); return g.screen(); };
-  await g.loop(0); let s = await g.screen(); has(s, 'Open Shorts Player on your phone'); has(s, 'Hold to exit'); checkLayout(s, 'start'); assert.equal(s.some(o => o.kind === 'icon'), !old);
+  await g.loop(0); let s = await g.screen(); has(s, 'Start Source Shorts Player on your phone'); has(s, 'Hold to exit'); checkLayout(s, 'start'); assert.equal(s.some(o => o.kind === 'icon'), !old);
   await g.message(message(DOWN.hello, 0, 0).bytes); s = await step(20); has(s, 'Start a feed on your phone'); checkLayout(s, 'welcome');
   const long = 'An exceptionally long video title that nobody could read on the side of a lens', credit = 'Somebody With A Long Name · CC BY-SA 4.0', cut = { video, mayTruncate: [long, credit] };
   const enc = new Encoder(192, 344); let epoch = 0, seq = 0;

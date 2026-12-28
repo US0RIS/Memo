@@ -1,4 +1,4 @@
-/* Pipe-driven Host for the actual Shorts Player plugin. The driver is
+/* Pipe-driven Host for the actual Source Shorts Player plugin. The driver is
  * PhoneSDK/tools/test/shorts-player-host.mjs. Time is virtual. */
 #include <assert.h>
 #include <stdarg.h>
